@@ -15,10 +15,12 @@ test('paths become a small number of routes', () => {
 });
 
 test('measures requests, downloads and the disk', async () => {
-  const { store, close } = await openSqlite(':memory:');
+  const database = await openSqlite(':memory:');
+  const { store, close } = database;
   const metrics = new PrometheusMetrics(store, '.');
   const app = createApp({
-    store,
+    ...database,
+    links: { read: () => Promise.reject() },
     storage: new LocalStorage('.'),
     metrics,
   });

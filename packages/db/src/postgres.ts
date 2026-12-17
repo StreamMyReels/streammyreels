@@ -1,13 +1,33 @@
-import { downloadStatuses } from '@streammyreels/shared';
+import { downloadStatuses, sourceKinds } from '@streammyreels/shared';
 import {
+  bigint,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 // Keep in step with sqlite.ts: same tables, same column names.
+
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    id: text().primaryKey(),
+    ownerId: text('owner_id').notNull(),
+    url: text().notNull(),
+    kind: text({ enum: sourceKinds }).notNull(),
+    title: text().notNull(),
+    keep: integer(),
+    videos: integer().notNull().default(0),
+    error: text(),
+    checkedAt: timestamp('checked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [uniqueIndex('subscriptions_url_idx').on(t.ownerId, t.url)],
+);
 
 export const downloads = pgTable(
   'downloads',
@@ -17,6 +37,21 @@ export const downloads = pgTable(
     url: text().notNull(),
     title: text(),
     status: text({ enum: downloadStatuses }).notNull().default('queued'),
+    progress: integer().notNull().default(0),
+    totalBytes: bigint('total_bytes', { mode: 'number' }),
+    secondsLeft: integer('seconds_left'),
+    channel: text(),
+    duration: integer(),
+    subscriptionId: text('subscription_id').references(() => subscriptions.id, {
+      onDelete: 'set null',
+    }),
+    watchedAt: timestamp('watched_at', { withTimezone: true }),
+    /** Empty for the latest version. */
+    version: integer(),
+    /** The download that gets a version number once this one is done. */
+    replacesId: text('replaces_id'),
+    sourceCheckedAt: timestamp('source_checked_at', { withTimezone: true }),
+    goneAt: timestamp('gone_at', { withTimezone: true }),
     storageKey: text('storage_key'),
     error: text(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
@@ -24,6 +59,7 @@ export const downloads = pgTable(
   },
   (t) => [
     index('downloads_owner_idx').on(t.ownerId, t.createdAt),
+    index('downloads_url_idx').on(t.ownerId, t.url),
     index('downloads_status_idx').on(t.status, t.createdAt),
   ],
 );
@@ -36,4 +72,44 @@ export const settings = pgTable(
     value: text().notNull(),
   },
   (t) => [primaryKey({ columns: [t.ownerId, t.key] })],
+);
+
+/** Videos that a subscription has added, also if they were removed since. */
+export const subscriptionVideos = pgTable(
+  'subscription_videos',
+  {
+    subscriptionId: text('subscription_id')
+      .notNull()
+      .references(() => subscriptions.id, { onDelete: 'cascade' }),
+    url: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.subscriptionId, t.url] })],
+);
+
+export const lists = pgTable(
+  'lists',
+  {
+    id: text().primaryKey(),
+    ownerId: text('owner_id').notNull(),
+    name: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('lists_owner_idx').on(t.ownerId, t.createdAt)],
+);
+
+export const listItems = pgTable(
+  'list_items',
+  {
+    listId: text('list_id')
+      .notNull()
+      .references(() => lists.id, { onDelete: 'cascade' }),
+    downloadId: text('download_id')
+      .notNull()
+      .references(() => downloads.id, { onDelete: 'cascade' }),
+    position: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.listId, t.downloadId] }),
+    index('list_items_download_idx').on(t.downloadId),
+  ],
 );

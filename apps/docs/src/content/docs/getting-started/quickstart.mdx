@@ -16,11 +16,19 @@ Each video shows where its download is:
 | Status       | Meaning                                                      |
 | ------------ | ------------------------------------------------------------ |
 | Waiting      | Other downloads are running first                            |
-| Downloading  | In progress                                                  |
+| A percentage | In progress. The ring closes when the video is complete       |
 | A play icon  | You can play it                                              |
 | A message    | It failed. See [Troubleshooting](/guide/troubleshooting/) |
 
-A link to a video inside a playlist downloads that video only.
+A link to a video inside a playlist downloads that video only. With a link to a whole playlist or a
+channel, you can [follow it](/guide/organize/).
+
+### Sites that work
+
+Not only YouTube: yt-dlp reads more than a thousand sites, such as PeerTube, the Internet Archive, TED
+and SoundCloud. See its [list of sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
+Sites change, so some stop working until yt-dlp is [updated](/guide/maintenance/#update). Videos that
+need you to be signed in do not work, which includes most of Vimeo.
 
 ## Play it
 
@@ -32,5 +40,5 @@ Select the bin, then **Remove**. This deletes the video from your disk and canno
 
 ## Light and dark
 
-The app follows your system. The sun or moon at the top switches it for this browser. Switch back
-to your system's theme, and it follows your system again.
+The app follows your device, shown by the screen at the top. Select it to switch between light (sun), dark
+(moon) and your device's theme again. The choice is for this browser only.

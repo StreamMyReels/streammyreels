@@ -43,7 +43,9 @@ Never add instructions, skills, commands or agents to `.claude`, and no `AGENTS.
 - `make fix`: format and apply safe lint fixes.
 - `make check-docs`: build the documentation; it fails on a broken link.
 - `make up`, `make down`, `make clean`: run the app and the docs in containers (ports 9000 and 9001).
+- `make clean` also deletes the videos and the database, which a change of the tables needs until the first release. Never run it on the user's stack.
 - `make dev-app`, `make dev-docs`: the same with hot reload (ports 9002, API 9003, and 9004).
+- `make dev-android`, `make dev-ios`: the app on a phone with Expo Go, or on an emulator (port 9005, API 9003).
 
 The default stack and ports 9000 to 9099 belong to the user. Agents always run a stack of their own, and
 clean it up after: `make up STACK=agent PORT_BASE=9100`.
@@ -62,8 +64,8 @@ unless you are narrowing down a failure.
 - Keep reports short: what changed, what was checked, what is left.
 - Start the least that proves the change: `check` first, then `make dev-app`, then `make up`. Update
   what is running instead of cleaning and rebuilding.
-- Check a running app with `curl`. Use a browser or a
-  screenshot only when the look itself matters.
+- Check a running app with `curl`. Use a browser or a screenshot only when the look itself
+  matters.
 
 ## Which Claude model
 
@@ -90,5 +92,7 @@ Use subagents only for independent work, one job each, with a short brief that n
 - Validate everything that enters the system with a schema from `packages/shared`.
 - Every stored record has an owner.
 - Storage sits behind one interface; only its implementation knows where files are.
+- Never send anything from this project to claude.ai or another outside service: no artifacts, docs, uploads or
+  cloud sessions. Mocks, plans and reports are files in this repository; UI mocks are in `apps/client/mocks`.
 - Small pull requests, one topic each. Never commit secrets or `.env` files.
 - Do not copy code from projects whose license does not allow it in an MIT project, such as AGPL ones.

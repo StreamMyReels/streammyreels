@@ -15,7 +15,7 @@ public address.
   in a way that cannot be read as an option.
 - **No shell.** yt-dlp is started directly, so a link cannot run commands.
 - **File names are ours.** Paths are made from ids, never from a title or a link.
-- **Other websites cannot add downloads.** The API only accepts JSON, which browsers do not send to
+- **Other websites cannot change anything.** The API only accepts JSON, which browsers do not send to
   another site without asking first.
 - **No administrator rights.** The container runs as an ordinary user.
 

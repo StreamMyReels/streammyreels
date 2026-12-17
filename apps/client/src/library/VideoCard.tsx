@@ -1,64 +1,67 @@
-import type { Download } from '@streammyreels/shared';
+import type { Download, VideoList } from '@streammyreels/shared';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme';
-import { Button } from '../ui';
-import { VideoPicture } from './VideoPicture';
+import { StyleSheet, View } from 'react-native';
+import { Button, Card, Label } from '../ui';
+import { VideoMarks, VideoPicture, videoName, videoNote } from '../video';
+import { ListPicker } from './ListPicker';
 
 interface Props {
   item: Download;
+  index: number;
+  lists: VideoList[];
   playing: boolean;
   onPlay: () => void;
   onRemove: () => void;
+  onChanged: () => Promise<void>;
 }
 
-export function VideoCard({ item, playing, onPlay, onRemove }: Props) {
-  const { colors } = useTheme();
-  const [confirming, setConfirming] = useState(false);
-  const name = item.title ?? item.url;
+export function VideoCard(props: Props) {
+  const { item, index, lists, playing, onPlay, onRemove, onChanged } = props;
+  const [open, setOpen] = useState<'remove' | 'lists'>();
+  const name = videoName(item);
+  const toggle = (part: 'remove' | 'lists') =>
+    setOpen(open === part ? undefined : part);
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.surface,
-          borderColor: playing ? colors.accent : colors.border,
-        },
-      ]}
-    >
-      <VideoPicture item={item} name={name} onPlay={onPlay} />
+    <Card index={index} active={playing}>
+      <VideoPicture item={item} onPlay={onPlay} />
       <View style={styles.body}>
-        <View style={styles.text}>
-          <Text
-            style={[styles.title, { color: colors.text }]}
-            numberOfLines={2}
-          >
-            {name}
-          </Text>
-          {item.error ? (
-            <Text style={{ color: colors.danger }} numberOfLines={4}>
-              {item.error}
-            </Text>
-          ) : (
-            <Text style={{ color: colors.muted }}>
-              {new Date(item.createdAt).toLocaleDateString(undefined, {
-                dateStyle: 'medium',
-              })}
-            </Text>
-          )}
-        </View>
-        {confirming ? null : (
+        <Label kind="name" numberOfLines={2}>
+          {name}
+        </Label>
+        <VideoMarks item={item} />
+        <View style={styles.row}>
+          <View style={styles.note}>
+            {item.error ? (
+              <Label tone="danger" numberOfLines={4}>
+                {item.error}
+              </Label>
+            ) : (
+              <Label kind="note" numberOfLines={1}>
+                {videoNote(item)}
+              </Label>
+            )}
+          </View>
+          <Button
+            icon="addToList"
+            label="Add to list"
+            describe={`Add ${name} to a list`}
+            pressed={open === 'lists'}
+            onPress={() => toggle('lists')}
+          />
           <Button
             icon="bin"
             label="Remove"
             describe={`Remove ${name}`}
-            onPress={() => setConfirming(true)}
+            onPress={() => toggle('remove')}
           />
-        )}
+        </View>
       </View>
-      {confirming ? (
+      {open === 'lists' ? (
+        <ListPicker videoId={item.id} lists={lists} onChanged={onChanged} />
+      ) : null}
+      {open === 'remove' ? (
         <View style={styles.confirm}>
-          <Button label="Keep" onPress={() => setConfirming(false)} />
+          <Button label="Keep" onPress={() => setOpen(undefined)} />
           <Button
             kind="danger"
             label="Remove"
@@ -67,22 +70,20 @@ export function VideoCard({ item, playing, onPlay, onRemove }: Props) {
           />
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   body: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingVertical: 10,
-    paddingLeft: 14,
+    gap: 6,
+    paddingTop: 13,
+    paddingBottom: 4,
+    paddingLeft: 15,
     paddingRight: 6,
-    gap: 4,
   },
-  text: { flex: 1, minWidth: 0, gap: 4, paddingTop: 2 },
-  title: { fontSize: 16, fontWeight: '600', lineHeight: 21 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  note: { flex: 1, minWidth: 0 },
   confirm: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

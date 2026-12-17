@@ -3,7 +3,8 @@ import { extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { DownloadRow } from '@streammyreels/db';
 import { log } from '../log.ts';
-import { thumbnailKey } from '../storage/index.ts';
+import { removeVideo, thumbnailKey } from '../storage/index.ts';
+import { ProgressWriter } from './progress-writer.ts';
 import type { WorkerOptions } from './worker-options.ts';
 
 /** Processes queued downloads. */
@@ -62,30 +63,48 @@ export class Worker {
   }
 
   async #fetch(row: DownloadRow, folder: string): Promise<void> {
-    const { store, storage, downloader, signal } = this.#options;
-    const { title, file } = await downloader.download(row.url, folder, signal);
+    const { store, storage, downloader, checker, signal } = this.#options;
+    const gone = new AbortController();
+    const progress = new ProgressWriter(store, row.id, () => gone.abort());
+    let seconds: number | null | undefined;
+    const { title, file } = await downloader
+      .download(
+        row.url,
+        folder,
+        AbortSignal.any([signal, gone.signal]),
+        (p) => {
+          seconds = p.duration ?? seconds;
+          progress.add(p);
+        },
+      )
+      .finally(() => progress.stop());
+    const length = await checker.check(file, seconds ?? undefined, signal);
     const storageKey = `${row.ownerId}/${row.id}${extname(file)}`;
-    await this.#addThumbnail(file, join(folder, 'thumbnail.jpg'), storageKey);
+    // Many videos start with a black or a title screen.
+    await this.#addThumbnail(
+      file,
+      join(folder, 'thumbnail.jpg'),
+      length / 10,
+      storageKey,
+    );
     await storage.save(file, storageKey);
     const kept = await store.finish(row.id, {
       status: 'done',
       title,
       storageKey,
     });
-    if (!kept) {
-      await storage.remove(storageKey);
-      await storage.remove(thumbnailKey(storageKey));
-    }
+    if (!kept) await removeVideo(storage, storageKey);
   }
 
   async #addThumbnail(
     video: string,
     thumbnail: string,
+    atSeconds: number,
     storageKey: string,
   ): Promise<void> {
     const { storage, thumbnailer, signal } = this.#options;
     try {
-      await thumbnailer.create(video, thumbnail, signal);
+      await thumbnailer.create(video, thumbnail, atSeconds, signal);
       await storage.save(thumbnail, thumbnailKey(storageKey));
     } catch (error) {
       // Sound files have no picture. The video itself is fine.

@@ -1,0 +1,18 @@
+import type { SqliteRemoteDatabase } from 'drizzle-orm/sqlite-proxy';
+import type { Database } from './database.ts';
+import { DrizzleListStore } from './drizzle-list-store.ts';
+import { DrizzleStore } from './drizzle-store.ts';
+import { DrizzleSubscriptionStore } from './drizzle-subscription-store.ts';
+import type * as schema from './sqlite.ts';
+
+/** Puts the stores on a database that has its tables. */
+export const openDatabase = (
+  db: SqliteRemoteDatabase,
+  tables: typeof schema,
+  close: () => void,
+): Database => ({
+  store: new DrizzleStore(db, tables),
+  subscriptions: new DrizzleSubscriptionStore(db, tables),
+  lists: new DrizzleListStore(db, tables),
+  close,
+});

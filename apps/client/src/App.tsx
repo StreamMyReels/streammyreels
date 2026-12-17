@@ -1,10 +1,10 @@
-import { Library } from './library';
+import { Home } from './home';
 import { ThemeProvider } from './theme';
 
 export default function App() {
   return (
     <ThemeProvider>
-      <Library />
+      <Home />
     </ThemeProvider>
   );
 }

@@ -9,6 +9,7 @@
     "includes": [
       "**",
       "!packages/db/migrations",
+      "!apps/client/mocks",
       "!**/*.astro",
       "!**/*.md",
       "!**/*.mdx"
@@ -21,6 +22,18 @@
   "javascript": {
     "formatter": {
       "quoteStyle": "single"
+    }
+  },
+  "linter": {
+    "rules": {
+      "correctness": {
+        "noReactNativeRawText": {
+          "level": "error",
+          "options": {
+            "skip": ["Label"]
+          }
+        }
+      }
     }
   }
 }

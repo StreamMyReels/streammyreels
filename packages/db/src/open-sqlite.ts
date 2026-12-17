@@ -2,14 +2,12 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
 import { migrate } from 'drizzle-orm/sqlite-proxy/migrator';
-import { DrizzleStore } from './drizzle-store.ts';
+import type { Database } from './database.ts';
+import { openDatabase } from './open-database.ts';
 import * as schema from './sqlite.ts';
-import type { Store } from './store.ts';
 
 /** Opens the database file, applying any new migrations. */
-export async function openSqlite(
-  file: string,
-): Promise<{ store: Store; close: () => void }> {
+export async function openSqlite(file: string): Promise<Database> {
   const sqlite = new DatabaseSync(file);
   sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
 
@@ -31,9 +29,14 @@ export async function openSqlite(
       try {
         for (const query of queries) sqlite.exec(query);
         sqlite.exec('COMMIT');
-      } catch (error) {
+      } catch (cause) {
         sqlite.exec('ROLLBACK');
-        throw error;
+        if (!String(cause).includes('already exists')) throw cause;
+        // Until the first release, a change of the tables starts over.
+        throw new Error(
+          'The database is from an older development version. Remove it with "make clean", which also deletes the videos.',
+          { cause },
+        );
       }
     },
     {
@@ -42,5 +45,5 @@ export async function openSqlite(
       ),
     },
   );
-  return { store: new DrizzleStore(db, schema), close: () => sqlite.close() };
+  return openDatabase(db, schema, () => sqlite.close());
 }

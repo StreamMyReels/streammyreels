@@ -1,31 +1,38 @@
 import type { Colors } from './colors';
 import type { Scheme } from './scheme';
 
-const shared = { accent: '#ffb703', onAccent: '#14213d' };
-
+// The documentation uses the same colors, in apps/docs/src/styles/brand.css.
 export const palettes: Record<Scheme, Colors> = {
   light: {
-    ...shared,
-    background: '#f4f5f8',
+    accent: '#d81b5a',
+    fill: '#d81b5a',
+    onFill: '#ffffff',
+    blue: '#4553e6',
+    onBlue: '#ffffff',
+    background: '#f5f5fc',
     surface: '#ffffff',
-    field: '#ffffff',
-    border: '#dcdfe8',
-    fieldBorder: '#858ca0',
-    text: '#14213d',
-    muted: '#586079',
+    raised: '#ececf7',
+    border: '#dcdbea',
+    fieldBorder: '#8886a0',
+    lane: '#d5d4e6',
+    text: '#14131f',
+    muted: '#5d5c74',
     danger: '#b3261e',
-    placeholder: '#e6e9f1',
   },
   dark: {
-    ...shared,
-    background: '#0b1120',
-    surface: '#141d33',
-    field: '#0f172a',
-    border: '#26314d',
-    fieldBorder: '#64708f',
-    text: '#eef1f8',
-    muted: '#a3adc4',
-    danger: '#ff9a8f',
-    placeholder: '#1d2842',
+    accent: '#f33777',
+    fill: '#d81b5a',
+    onFill: '#ffffff',
+    blue: '#7c89ff',
+    onBlue: '#12111c',
+    background: '#12111c',
+    surface: '#1d1b2a',
+    raised: '#262438',
+    border: '#322f47',
+    fieldBorder: '#6f6c8c',
+    lane: '#34314b',
+    text: '#f2f1f7',
+    muted: '#a3a2ba',
+    danger: '#ff7a70',
   },
 };

@@ -5,11 +5,11 @@ description: What StreamMyReels cannot do yet.
 
 This is an early version. It cannot yet:
 
-- ask for a login, or keep separate libraries for several people
-- follow channels or download whole playlists
+- keep separate libraries for several people; there is no login
 - let you choose the quality or download only the sound
 - download videos that need you to be signed in
-- show the progress of a download
+- try a failed download again: remove it and add the link once more
+- notice that a video was replaced by one of the same length
 - search or sort the list
 
 The app for iOS and Android shares its code with the web page, but has not been released or tested.

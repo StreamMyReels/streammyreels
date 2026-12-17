@@ -4,7 +4,10 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { AppOptions } from './app-options.ts';
 import { downloadRoutes } from './download-routes.ts';
+import { listRoutes } from './list-routes.ts';
+import { lookupRoutes } from './lookup-routes.ts';
 import { mediaRoutes } from './media-routes.ts';
+import { subscriptionRoutes } from './subscription-routes.ts';
 
 export function createApp(options: AppOptions): Hono {
   const { metrics, WEB_DIR, CORS_ORIGIN } = options;
@@ -22,6 +25,9 @@ export function createApp(options: AppOptions): Hono {
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
   app.route('/api/downloads', downloadRoutes(options));
   app.route('/api/downloads', mediaRoutes(options));
+  app.route('/api/lookups', lookupRoutes(options));
+  app.route('/api/subscriptions', subscriptionRoutes(options));
+  app.route('/api/lists', listRoutes(options));
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
   if (WEB_DIR) app.use('*', serveStatic({ root: WEB_DIR }));
   return app;

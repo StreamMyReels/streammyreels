@@ -1,72 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { type TestContext, test } from 'node:test';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { openSqlite } from '@streammyreels/db';
+import { test } from 'node:test';
 import { downloadSchema, healthSchema } from '@streammyreels/shared';
-import { createApp } from '../src/api/index.ts';
 import { parseRange } from '../src/api/parse-range.ts';
 import { loadConfig } from '../src/config.ts';
-import type { Downloader } from '../src/download/downloader.ts';
-import { Worker } from '../src/download/index.ts';
-import { LocalStorage } from '../src/storage/index.ts';
-
-const fakeDownload: Downloader['download'] = async (url, folder) => {
-  if (url.includes('bad')) throw new Error('ERROR: no video');
-  const file = join(folder, 'video.mp4');
-  await writeFile(file, url.includes('sound') ? 'sound' : '0123456789');
-  return { title: 'A title', file };
-};
-
-async function setup(t: TestContext, download = fakeDownload) {
-  const dir = await mkdtemp(join(tmpdir(), 'streammyreels-'));
-  const { store, close } = await openSqlite(join(dir, 'test.db'));
-  const storage = new LocalStorage(join(dir, 'videos'));
-  const stop = new AbortController();
-  const worker = new Worker({
-    store,
-    storage,
-    downloader: { download },
-    thumbnailer: {
-      async create(video, target) {
-        if ((await readFile(video, 'utf8')) === 'sound') throw Error('none');
-        await writeFile(target, 'jpeg');
-      },
-    },
-    tempDir: join(dir, 'tmp'),
-    concurrency: 1,
-    signal: stop.signal,
-    pollMs: 5,
-  }).run();
-  t.after(async () => {
-    stop.abort();
-    await worker;
-    close();
-    await rm(dir, { recursive: true });
-  });
-  const app = createApp({ store, storage });
-  const add = (url: string) =>
-    app.request('/api/downloads', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ url }),
-    });
-  const settled = async () => {
-    for (let i = 0; i < 400; i++) {
-      const res = await app.request('/api/downloads');
-      const rows = downloadSchema.array().parse(await res.json());
-      if (rows.every((r) => r.status === 'done' || r.status === 'failed')) {
-        return rows;
-      }
-      await sleep(5);
-    }
-    throw new Error('Downloads did not finish');
-  };
-  const videos = () => readdir(join(dir, 'videos', 'local')).catch(() => []);
-  return { app, store, add, settled, videos };
-}
+import { fakeDownload, setup } from './setup.ts';
 
 test('health answers in the shared format', async (t) => {
   const { app } = await setup(t);
@@ -115,6 +52,14 @@ test('a failed download keeps its reason', async (t) => {
   const [row] = await settled();
   assert.equal(row?.status, 'failed');
   assert.equal(row?.error, 'ERROR: no video');
+});
+
+test('a file without contents fails and is not kept', async (t) => {
+  const { add, settled, videos } = await setup(t);
+  await add('https://example.com/empty');
+  const [row] = await settled();
+  assert.deepEqual([row?.status, row?.error], ['failed', 'Not a video']);
+  assert.deepEqual(await videos(), []);
 });
 
 test('removing a running download leaves no file behind', async (t) => {

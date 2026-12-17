@@ -9,6 +9,7 @@ export DOCS_PORT := $(call port,1)
 export DEV_APP_PORT := $(call port,2)
 export DEV_API_PORT := $(call port,3)
 export DEV_DOCS_PORT := $(call port,4)
+export DEV_PHONE_PORT := $(call port,5)
 
 # "make setup" puts the tools here; nothing is installed on the machine.
 TOOLS := $(CURDIR)/.tools
@@ -22,7 +23,7 @@ export BUILDX_NO_DEFAULT_ATTESTATIONS := 1
 COMPOSE := docker compose -p $(STACK) -f deploy/compose.yaml
 DEV := docker compose -p $(STACK)-dev -f deploy/dev/compose.yaml
 
-.PHONY: help setup check check-docs fix migrations run up down clean dev-app dev-docs
+.PHONY: help setup check check-docs fix migrations run up down clean dev-app dev-docs dev-android dev-ios
 
 help:
 	@echo "make setup          get the development tools into this folder"
@@ -33,8 +34,10 @@ help:
 	@echo "make run CMD=...    run any command with the tools of this folder"
 	@echo "make up             run the app ($(APP_PORT)) and the documentation ($(DOCS_PORT))"
 	@echo "make down           stop them"
-	@echo "make clean          also delete images and build output; videos are kept"
+	@echo "make clean          start over: also delete the videos, database, images and build output"
 	@echo "make dev-app        develop the app ($(DEV_APP_PORT), API $(DEV_API_PORT)) with hot reload"
+	@echo "make dev-android    develop the app on an Android phone or emulator"
+	@echo "make dev-ios        develop the app on an iPhone or simulator"
 	@echo "make dev-docs       develop the documentation ($(DEV_DOCS_PORT)) with hot reload"
 
 setup: $(PACKAGES)
@@ -74,8 +77,8 @@ down:
 	$(DEV) --profile '*' down --remove-orphans
 
 clean: down
-	$(COMPOSE) down --rmi local
-	$(DEV) --profile '*' down --rmi local
+	$(COMPOSE) down --volumes --rmi local
+	$(DEV) --profile '*' down --volumes --rmi local
 	rm -rf .logs apps/*/dist apps/docs/.astro apps/client/.expo
 
 dev-app:
@@ -85,3 +88,9 @@ dev-app:
 dev-docs:
 	@echo "Docs: http://localhost:$(DEV_DOCS_PORT)"
 	$(DEV) --profile docs up --build --watch
+
+# Phones reach the server through the network, so it listens there too.
+dev-android dev-ios: export DEV_API_HOST := 0.0.0.0
+dev-android dev-ios: dev-%: $(PACKAGES)
+	$(DEV) --profile app up --build --detach --wait server
+	@node .github/scripts/dev-phone.mjs $*

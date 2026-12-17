@@ -1,2 +1,2 @@
-// There is no login yet, so everything belongs to one owner.
+// There is no login, so everything belongs to one owner.
 export const OWNER = 'local';

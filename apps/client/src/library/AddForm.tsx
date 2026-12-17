@@ -1,81 +1,81 @@
-import { createDownloadSchema } from '@streammyreels/shared';
+import { createDownloadSchema, type Lookup } from '@streammyreels/shared';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
-import { addDownload } from '../api';
-import { useTheme } from '../theme';
-import { Button } from '../ui';
-import { AlertText } from './AlertText';
+import { StyleSheet, View } from 'react-native';
+import { addDownload, lookUp } from '../api';
+import { AlertText, Button, Field, Label, useAction } from '../ui';
+import { FoundCard } from './FoundCard';
+import { isVideoLink } from './is-video-link';
 
-export function AddForm({ onAdded }: { onAdded: () => Promise<void> }) {
-  const { colors } = useTheme();
-  const [url, setUrl] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+interface Props {
+  onAdded: () => Promise<void>;
+  onFollowed: () => void;
+}
 
-  const add = async () => {
-    const body = createDownloadSchema.safeParse({ url: url.trim() });
+/** Takes any link, and asks what to do with a channel or playlist. */
+export function AddForm({ onAdded, onFollowed }: Props) {
+  const [text, setText] = useState('');
+  const [found, setFound] = useState<Lookup>();
+  const { busy, error, run, setError } = useAction();
+
+  const add = () => {
+    const body = createDownloadSchema.safeParse({ url: text.trim() });
     if (!body.success) {
       setError('Enter a link that starts with http:// or https://');
       return;
     }
-    setBusy(true);
-    try {
-      await addDownload(body.data);
-      setUrl('');
-      setError('');
-      await onAdded();
-    } catch (cause) {
-      setError(`Could not add the link: ${(cause as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
+    const { url } = body.data;
+    run(async () => {
+      setFound(undefined);
+      const lookup = isVideoLink(url) ? undefined : await lookUp(url);
+      if (lookup && lookup.kind !== 'video') {
+        setFound(lookup);
+      } else {
+        await addDownload({ url });
+        await onAdded();
+      }
+      setText('');
+    });
+  };
+  const finish = async () => {
+    setFound(undefined);
+    await onAdded();
   };
 
   return (
     <View style={styles.form}>
-      <View
-        style={[
-          styles.field,
-          {
-            backgroundColor: colors.field,
-            borderColor: error ? colors.danger : colors.fieldBorder,
-          },
-        ]}
+      <Field
+        label="Link"
+        invalid={!!error}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={add}
+        placeholder="Paste a link to a video, playlist or channel"
+        autoCapitalize="none"
+        autoCorrect={false}
+        inputMode="url"
       >
-        <TextInput
-          style={[styles.input, { color: colors.text }]}
-          value={url}
-          onChangeText={setUrl}
-          onSubmitEditing={add}
-          placeholder="Paste a video link"
-          placeholderTextColor={colors.muted}
-          aria-label="Video link"
-          autoCapitalize="none"
-          autoCorrect={false}
-          inputMode="url"
-        />
         <Button kind="primary" label="Download" onPress={add} disabled={busy} />
-      </View>
+      </Field>
+      {busy ? (
+        <Label tone="muted" aria-live="polite">
+          Looking at the link… A big channel can take half a minute.
+        </Label>
+      ) : null}
       <AlertText text={error} />
+      {found ? (
+        <FoundCard
+          key={found.url}
+          found={found}
+          onClose={() => setFound(undefined)}
+          onAdded={finish}
+          onFollowed={async () => {
+            await finish();
+            onFollowed();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: 8 },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 5,
-  },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    fontSize: 16,
-    borderRadius: 10,
-  },
-});
+const styles = StyleSheet.create({ form: { gap: 10 } });
