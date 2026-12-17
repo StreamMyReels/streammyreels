@@ -1,0 +1,16 @@
+# Only what the image needs, so that other changes do not rebuild it.
+*
+!package.json
+!package-lock.json
+!*/*/package.json
+!apps/client
+!apps/server
+!packages
+**/node_modules
+**/dist
+**/test
+**/.expo
+**/.astro
+**/.env*
+**/*.local.*
+**/*.md

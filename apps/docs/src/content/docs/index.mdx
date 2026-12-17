@@ -1,0 +1,44 @@
+---
+title: StreamMyReels
+description: A video library you run yourself.
+template: splash
+hero:
+  tagline: A video library you run yourself. Paste a link, keep the video on your own disk, and play it in your browser.
+  image:
+    file: ../../assets/logo.svg
+  actions:
+    - text: Install
+      link: /getting-started/installation/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/StreamMyReels/streammyreels
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import Screenshot from '../../components/Screenshot.astro';
+
+<Screenshot />
+
+<CardGrid>
+  <Card title="Yours to keep" icon="seti:folder">
+    Videos are plain files on your own disk.
+  </Card>
+  <Card title="One container" icon="seti:docker">
+    The web page, the server and the downloader start with one command.
+  </Card>
+  <Card title="Many sites" icon="external">
+    Downloads are made by [yt-dlp](https://github.com/yt-dlp/yt-dlp), which knows many video sites.
+  </Card>
+  <Card title="Picks up again" icon="rocket">
+    Downloads wait in line, and start again after a restart.
+  </Card>
+</CardGrid>
+
+:::caution[Early version]
+There is no login yet. Keep it on your own machine and do not open it to the internet.
+See [Limitations](/project/limitations/).
+:::
+
+Only download videos you have the right to.

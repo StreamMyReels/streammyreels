@@ -1,0 +1,20 @@
+{
+  "name": "@streammyreels/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test",
+    "generate": "drizzle-kit generate --config drizzle.sqlite.ts && drizzle-kit generate --config drizzle.postgres.ts"
+  },
+  "dependencies": {
+    "@streammyreels/shared": "*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "drizzle-kit": "^0.31.11"
+  }
+}

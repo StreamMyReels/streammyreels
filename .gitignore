@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.expo/
+.logs/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+data/
+.DS_Store
+.claude/settings.local.json
+*.local.md
+.astro/
+.tools/

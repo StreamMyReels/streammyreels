@@ -1,0 +1,28 @@
+{
+  "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.defaultFormatter": "biomejs.biome",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.biome": "explicit",
+    "source.organizeImports.biome": "explicit"
+  },
+  "[astro]": { "editor.defaultFormatter": "astro-build.astro-vscode" },
+  "[markdown]": { "editor.formatOnSave": false },
+  "[mdx]": { "editor.formatOnSave": false },
+  "[yaml]": { "editor.defaultFormatter": "redhat.vscode-yaml" },
+  "[dockerfile]": {
+    "editor.defaultFormatter": "ms-azuretools.vscode-docker"
+  },
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "search.exclude": {
+    "**/dist": true,
+    "**/.astro": true,
+    "**/.expo": true,
+    "**/.logs": true,
+    "package-lock.json": true,
+    "packages/db/migrations/*/meta": true
+  },
+  "cSpell.words": ["drizzle", "streammyreels", "ytdlp", "pglite", "Hono"]
+}

@@ -1,0 +1,68 @@
+---
+title: API
+description: Add, list, play and remove downloads from your own programs.
+---
+
+import { createDownloadSchema, downloadSchema } from '@streammyreels/shared';
+import SchemaTable from '../../../components/SchemaTable.astro';
+
+The web page uses this API, and so can your own scripts. It is at `http://localhost:9000/api` and
+may still change between versions. There is no login yet.
+
+## Add a download
+
+`POST /api/downloads`
+
+```bash
+curl http://localhost:9000/api/downloads \
+  -H 'content-type: application/json' \
+  -d '{"url": "https://example.com/video"}'
+```
+
+<SchemaTable schema={createDownloadSchema} />
+
+Answers `201` with the new [download](#the-download-object), `400` if the link is not valid, or
+`415` if the request is not JSON.
+
+## List downloads
+
+`GET /api/downloads`
+
+Answers with an array of [downloads](#the-download-object), newest first.
+
+## Get the video
+
+`GET /api/downloads/{id}/file`
+
+Answers with the video file. Supports a `Range` header with one range, so that players can jump to
+any point. Answers `404` until the download is done.
+
+## Get the thumbnail
+
+`GET /api/downloads/{id}/thumbnail`
+
+Answers with a JPEG picture, or `404` if there is none, as for a sound file.
+
+## Remove a download
+
+`DELETE /api/downloads/{id}`
+
+Removes the download and its video. Answers `204`, or `404` if there is no such download.
+
+## Check that the server runs
+
+`GET /api/health`
+
+Answers `{"status": "ok"}`.
+
+## The download object
+
+<SchemaTable schema={downloadSchema} />
+
+## Errors
+
+Errors have a status of 400 or higher, and most explain themselves:
+
+```json
+{ "error": "Enter a valid link" }
+```

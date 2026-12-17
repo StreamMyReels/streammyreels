@@ -1,0 +1,13 @@
+# Everything: the app (web client, API and download worker) and the
+# documentation. For the app alone, use self-host/compose.yaml.
+name: streammyreels
+include:
+  - self-host/compose.yaml
+services:
+  docs:
+    build:
+      context: ..
+      dockerfile: deploy/images/docs/Dockerfile
+    ports:
+      - "127.0.0.1:${DOCS_PORT:-9001}:8080"
+    restart: unless-stopped

@@ -1,0 +1,28 @@
+import { serveStatic } from '@hono/node-server/serve-static';
+import type { Health } from '@streammyreels/shared';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type { AppOptions } from './app-options.ts';
+import { downloadRoutes } from './download-routes.ts';
+import { mediaRoutes } from './media-routes.ts';
+
+export function createApp(options: AppOptions): Hono {
+  const { metrics, WEB_DIR, CORS_ORIGIN } = options;
+  const app = new Hono();
+  if (metrics) {
+    app.use(async (c, next) => {
+      const start = performance.now();
+      await next();
+      const seconds = (performance.now() - start) / 1000;
+      metrics.onRequest(c.req.method, c.req.path, c.res.status, seconds);
+    });
+  }
+  if (CORS_ORIGIN) app.use('/api/*', cors({ origin: CORS_ORIGIN }));
+
+  app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
+  app.route('/api/downloads', downloadRoutes(options));
+  app.route('/api/downloads', mediaRoutes(options));
+  app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+  if (WEB_DIR) app.use('*', serveStatic({ root: WEB_DIR }));
+  return app;
+}

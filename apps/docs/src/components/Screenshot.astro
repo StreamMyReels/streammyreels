@@ -1,0 +1,18 @@
+---
+// Shows the picture that matches the theme of the page.
+import { Image } from 'astro:assets';
+import dark from '../assets/app-dark.png';
+import light from '../assets/app-light.png';
+
+const alt = 'The field for a link, above three videos with pictures and titles';
+---
+
+<Image src={light} alt={alt} class="dark:sl-hidden" />
+<Image src={dark} alt={alt} class="light:sl-hidden" />
+
+<style>
+  img {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+  }
+</style>

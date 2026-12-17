@@ -1,0 +1,15 @@
+/* The same colors as apps/client/src/theme.tsx. */
+:root:not([data-theme="light"]) {
+  --sl-color-accent-low: #3a2c05;
+  --sl-color-accent: #b37f00;
+  --sl-color-accent-high: #ffd166;
+  --sl-color-black: #0b1120;
+  --sl-color-gray-6: #141d33;
+  --sl-color-gray-5: #26314d;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #dfe4f0;
+  --sl-color-accent: #24407a;
+  --sl-color-accent-high: #14213d;
+  --sl-color-white: #14213d;
+}

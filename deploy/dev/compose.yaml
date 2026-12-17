@@ -1,0 +1,101 @@
+# Development with hot reload: "make dev-app" and "make dev-docs". Compose
+# copies every change into the containers, and rebuilds when packages change.
+name: streammyreels-dev
+services:
+  server:
+    profiles: [app]
+    build:
+      context: ../..
+      dockerfile: deploy/images/app/Dockerfile
+      target: server
+    # Compose can only replace files that this user may write.
+    user: "0"
+    init: true
+    command: [node, --watch, apps/server/src/main.ts]
+    environment:
+      CORS_ORIGIN: http://localhost:${DEV_APP_PORT:-9002}
+    ports:
+      - "127.0.0.1:${DEV_API_PORT:-9003}:8080"
+    volumes:
+      - data:/data
+    develop:
+      watch:
+        - {
+            action: sync,
+            path: ../../apps/server/src,
+            target: /app/apps/server/src,
+          }
+        - { action: sync, path: ../../packages/db, target: /app/packages/db }
+        - {
+            action: sync,
+            path: ../../packages/shared/src,
+            target: /app/packages/shared/src,
+          }
+        - { action: rebuild, path: ../../package-lock.json }
+
+  web:
+    profiles: [app]
+    build:
+      context: ../..
+      dockerfile: deploy/images/app/Dockerfile
+      target: client
+    init: true
+    working_dir: /app/apps/client
+    command: [npx, expo, start, --web, --port, "${DEV_APP_PORT:-9002}"]
+    environment:
+      BROWSER: none
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_PUBLIC_API_URL: http://localhost:${DEV_API_PORT:-9003}
+    ports:
+      # The same port on both sides: Expo writes it into the page.
+      - "127.0.0.1:${DEV_APP_PORT:-9002}:${DEV_APP_PORT:-9002}"
+    develop:
+      watch:
+        - {
+            action: sync,
+            path: ../../apps/client,
+            target: /app/apps/client,
+            ignore: [node_modules/, dist/, .expo/],
+          }
+        - {
+            action: sync,
+            path: ../../packages/shared/src,
+            target: /app/packages/shared/src,
+          }
+        - { action: rebuild, path: ../../package-lock.json }
+
+  docs:
+    profiles: [docs]
+    build:
+      context: ../..
+      dockerfile: deploy/images/docs/Dockerfile
+      target: source
+    init: true
+    working_dir: /app/apps/docs
+    command: [npx, astro, dev, --host, 0.0.0.0, --port, "8080"]
+    environment:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${DEV_DOCS_PORT:-9004}:8080"
+    develop:
+      watch:
+        - {
+            action: sync,
+            path: ../../apps/docs,
+            target: /app/apps/docs,
+            ignore: [node_modules/, dist/, .astro/],
+          }
+        - {
+            action: sync,
+            path: ../../apps/server/src/config.ts,
+            target: /app/apps/server/src/config.ts,
+          }
+        - {
+            action: sync,
+            path: ../../packages/shared/src,
+            target: /app/packages/shared/src,
+          }
+        - { action: rebuild, path: ../../package-lock.json }
+
+volumes:
+  data:

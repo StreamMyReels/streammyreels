@@ -1,0 +1,23 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to see it
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Last log lines
+      description: Remove links you want to keep private.
+      render: text
+  - type: input
+    attributes:
+      label: System
+      description: For example, Debian 13, Docker 29, Firefox 140

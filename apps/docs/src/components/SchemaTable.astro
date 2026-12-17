@@ -1,0 +1,69 @@
+---
+// Shows the fields of a zod object, so that the reference always matches the code.
+import { z } from 'zod';
+
+interface Props {
+  schema: z.ZodObject;
+  /** Heading of the first column. */
+  name?: string;
+  defaults?: boolean;
+  omit?: string[];
+}
+interface Field {
+  type?: string;
+  format?: string;
+  enum?: string[];
+  const?: string;
+  anyOf?: Field[];
+  default?: unknown;
+  description?: string;
+  minimum?: number;
+  maximum?: number;
+}
+
+const { schema, name = 'Field', defaults = false, omit = [] } = Astro.props;
+const { properties = {} } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
+
+function describeType(field: Field): string {
+  if (field.anyOf) return field.anyOf.map(describeType).join(' or ');
+  if (field.const) return `"${field.const}"`;
+  if (field.enum) return field.enum.map((v) => `"${v}"`).join(', ');
+  const range = field.maximum ? `, ${field.minimum ?? 0} to ${field.maximum}` : '';
+  const type = field.format === 'uri' ? 'link' : (field.format ?? field.type);
+  return (type ?? 'text') + range;
+}
+const rows = Object.entries(properties as Record<string, Field>).filter(([key]) => !omit.includes(key));
+const missing = rows.filter(([, field]) => !field.description).map(([key]) => key);
+if (missing.length > 0) throw new Error(`Add .describe() to: ${missing.join(', ')}`);
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>{name}</th>
+      <th>{defaults ? 'Default' : 'Type'}</th>
+      <th>Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(([key, field]) => (
+        <tr>
+          <td><code>{key}</code></td>
+          <td>
+            {defaults ? (
+              field.default === undefined ? 'not set' : <code>{String(field.default)}</code>
+            ) : (
+              describeType(field)
+            )}
+          </td>
+          <td>{field.description}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  code { white-space: nowrap; }
+</style>

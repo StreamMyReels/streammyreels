@@ -1,0 +1,57 @@
+---
+// Follows the light and dark themes through the site's own colors.
+const boxes = [
+  { x: 10, y: 20, title: 'Client', text: 'browser' },
+  { x: 250, y: 20, title: 'API', text: 'saves the link' },
+  { x: 490, y: 20, title: 'Database', text: 'queue and details' },
+  { x: 490, y: 190, title: 'Worker', text: 'runs yt-dlp' },
+  { x: 250, y: 190, title: 'Storage', text: 'finished videos' },
+];
+const arrows = [
+  { d: 'M180 60H240', label: 'link', x: 210, y: 50 },
+  { d: 'M420 60H480', label: 'add', x: 450, y: 50 },
+  { d: 'M575 100V180', label: 'next in line', x: 585, y: 145, start: true },
+  { d: 'M490 230H430', label: 'save', x: 460, y: 220 },
+  { d: 'M335 190V110', label: 'play', x: 345, y: 155, start: true },
+];
+---
+
+<svg
+  viewBox="0 0 670 290"
+  role="img"
+  aria-label="The client sends a link to the API, which adds it to the database. The worker takes the next link in line, runs yt-dlp and saves the video to storage. The API plays it from there."
+>
+  <defs>
+    <marker id="flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" class="head"></path>
+    </marker>
+  </defs>
+  {
+    boxes.map((b) => (
+      <g>
+        <rect x={b.x} y={b.y} width="170" height="80" rx="8" />
+        <text x={b.x + 85} y={b.y + 36} class="title">{b.title}</text>
+        <text x={b.x + 85} y={b.y + 58} class="small">{b.text}</text>
+      </g>
+    ))
+  }
+  {
+    arrows.map((a) => (
+      <g>
+        <path d={a.d} class="line" marker-end="url(#flow-arrow)" />
+        <text x={a.x} y={a.y} class:list={['small', { start: a.start }]}>{a.label}</text>
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  svg { width: 100%; max-width: 670px; height: auto; }
+  rect { fill: var(--sl-color-gray-6); stroke: var(--sl-color-accent); stroke-width: 1.5; }
+  text { text-anchor: middle; fill: var(--sl-color-white); font-size: 13px; }
+  .title { font-size: 17px; font-weight: 600; }
+  .small { fill: var(--sl-color-gray-2); }
+  .start { text-anchor: start; }
+  .line { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.5; }
+  .head { fill: var(--sl-color-gray-3); }
+</style>

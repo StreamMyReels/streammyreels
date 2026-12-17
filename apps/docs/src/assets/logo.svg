@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="112 82 348 288" role="img" aria-label="StreamMyReels">
+  <path d="M256 340H430" fill="none" stroke="#ffb703" stroke-width="36" stroke-linecap="round"/>
+  <circle cx="256" cy="226" r="132" fill="#ffb703"/>
+  <g fill="#14213d"><circle cx="256.0" cy="136.0" r="21"/><circle cx="333.9" cy="181.0" r="21"/><circle cx="333.9" cy="271.0" r="21"/><circle cx="256.0" cy="316.0" r="21"/><circle cx="178.1" cy="271.0" r="21"/><circle cx="178.1" cy="181.0" r="21"/></g>
+  <path d="M236 190 L290 226 L236 262 Z" fill="#14213d" stroke="#14213d" stroke-width="12" stroke-linejoin="round"/>
+</svg>

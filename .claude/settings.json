@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": ["Bash(make check:*)", "Bash(make fix)"],
+    "deny": [
+      "Read(./.tools/**)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/dist/**)",
+      "Read(./**/.expo/**)",
+      "Read(./**/.astro/**)",
+      "Read(./package-lock.json)",
+      "Read(./packages/db/migrations/*/meta/**)"
+    ]
+  }
+}

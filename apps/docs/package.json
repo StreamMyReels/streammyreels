@@ -1,0 +1,23 @@
+{
+  "name": "@streammyreels/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "typecheck": "astro check --minimumSeverity warning"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "@streammyreels/shared": "*",
+    "astro": "^7.5.2",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "starlight-links-validator": "^0.27.2",
+    "typescript": "~6.0.3"
+  }
+}

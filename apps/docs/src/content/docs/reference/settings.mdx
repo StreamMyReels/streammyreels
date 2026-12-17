@@ -1,0 +1,12 @@
+---
+title: Settings
+description: Every environment variable StreamMyReels reads.
+---
+
+import SchemaTable from '../../../components/SchemaTable.astro';
+import { envSchema } from '../../../../../server/src/config.ts';
+
+Settings are environment variables. [Configure](/guide/configure/) shows where to put them. The app
+does not start if a value is not valid, and its log says which one.
+
+<SchemaTable schema={envSchema} name="Setting" defaults />

@@ -1,0 +1,31 @@
+---
+title: Design
+description: How the parts of StreamMyReels work together.
+---
+
+import FlowDiagram from '../../../components/FlowDiagram.astro';
+
+One container runs the web client, the API and the download worker.
+
+<FlowDiagram />
+
+1. The client sends a link to the API, which stores it in the database as _queued_.
+2. The worker takes the oldest queued download and marks it as _running_.
+3. yt-dlp downloads the video into a temporary folder.
+4. The worker makes a thumbnail with ffmpeg, moves the finished video into storage, and marks the download as _done_, or as
+   _failed_ with the reason.
+5. The client asks for the list every two seconds, and plays the video through the API.
+
+The client and the worker never talk to each other directly. If the app stops during a download,
+the next start puts it back in the queue.
+
+## Where the code is
+
+| Folder            | What                                            |
+| ----------------- | ----------------------------------------------- |
+| `apps/client`     | The app, written with Expo and React Native     |
+| `apps/server`     | The API and the worker                          |
+| `apps/docs`       | This site                                       |
+| `packages/shared` | Data formats used by the client and the server  |
+| `packages/db`     | Database tables, queries and migrations         |
+| `deploy`          | Docker images and compose files                 |

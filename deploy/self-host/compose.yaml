@@ -1,0 +1,15 @@
+name: streammyreels
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/images/app/Dockerfile
+    init: true
+    ports:
+      # This machine only: there is no login yet.
+      - "127.0.0.1:${APP_PORT:-9000}:8080"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+volumes:
+  data:
