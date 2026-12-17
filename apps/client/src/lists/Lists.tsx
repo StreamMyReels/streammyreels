@@ -3,7 +3,15 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { addList } from '../api';
 import type { LibraryData } from '../state';
 import { useTheme } from '../theme';
-import { AlertText, Button, Empty, Label, useAction, usePage } from '../ui';
+import {
+  AlertText,
+  Button,
+  Empty,
+  Label,
+  Sheet,
+  useAction,
+  usePage,
+} from '../ui';
 import { ListView } from './ListView';
 import { NameForm } from './NameForm';
 
@@ -31,15 +39,17 @@ export function Lists({ data }: { data: LibraryData }) {
       <View style={styles.top}>
         <Label kind="title">Your lists</Label>
         <Button
-          kind={naming ? 'outline' : 'primary'}
-          label={naming ? 'Cancel' : 'New list'}
-          onPress={() => setNaming(!naming)}
+          kind="primary"
+          label="New list"
+          onPress={() => setNaming(true)}
         />
       </View>
       {naming ? (
-        <NameForm action="Create" busy={busy} onSubmit={create} />
+        <Sheet title="New list" onClose={() => setNaming(false)}>
+          <NameForm action="Create" busy={busy} onSubmit={create} />
+          <AlertText text={error} />
+        </Sheet>
       ) : null}
-      <AlertText text={error} />
       {list ? (
         <View style={narrow ? styles.stacked : styles.beside}>
           <View style={narrow ? styles.chips : styles.names}>

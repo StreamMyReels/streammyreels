@@ -16,12 +16,12 @@ const link = (n: number) => `https://example.com/${n}`;
 
 /** A channel whose videos the test can change. */
 function fakeChannel(numbers: number[]) {
-  const read: LinkReader['read'] = async (url, _signal, limit) => ({
+  const read: LinkReader['read'] = async (url, _signal, options) => ({
     url,
     kind: 'channel',
     title: 'A channel',
     videos: numbers
-      .slice(0, limit)
+      .slice(0, options?.limit)
       .map((n) => ({ url: link(n), title: `Video ${n}`, duration: 5 })),
   });
   return { numbers, read };
@@ -123,6 +123,18 @@ test('a link is looked up, and chosen videos are added once', async (t) => {
   const path = `/downloads/${rows[0]?.id}/watched`;
   assert.equal((await send('PUT', path, {})).status, 204);
   assert.ok((await settled())[0]?.watchedAt);
+});
+
+test('a look inside a link can ask for the whole list', async (t) => {
+  const asked: unknown[] = [];
+  const channel = fakeChannel([1]);
+  const { send } = await setup(t, fakeDownload, (url, signal, options) => {
+    asked.push(options?.wholeList);
+    return channel.read(url, signal, options);
+  });
+  await send('POST', '/lookups', { url: link(9) });
+  await send('POST', '/lookups', { url: link(9), wholeList: true });
+  assert.deepEqual(asked, [false, true]);
 });
 
 test('a link that cannot be read says why', async (t) => {

@@ -14,25 +14,31 @@ export class Follower {
 
   /** Runs until the signal aborts. */
   async run(): Promise<void> {
-    const {
-      subscriptions,
-      checkEveryMs,
-      signal,
-      pollMs = 2000,
-    } = this.#options;
+    const { signal, pollMs = 2000 } = this.#options;
     while (!signal.aborted) {
       try {
-        const due = new Date(Date.now() - checkEveryMs);
-        const row = await subscriptions.nextDue(due);
-        if (row) {
-          await this.#check(row);
-          continue;
-        }
+        if (await this.#checkNext()) continue;
       } catch (error) {
         log('follower error', { error: String(error) });
       }
       await sleep(pollMs, undefined, { signal }).catch(() => {});
     }
+  }
+
+  /** Checks one subscription of each owner, so that nobody waits for all others. */
+  async #checkNext(): Promise<boolean> {
+    const { subscriptions, userSettings, signal } = this.#options;
+    let found = false;
+    for (const ownerId of await subscriptions.owners()) {
+      if (signal.aborted) break;
+      const { checkEveryMinutes } = await userSettings.get(ownerId);
+      const due = new Date(Date.now() - checkEveryMinutes * 60_000);
+      const row = await subscriptions.nextDue(ownerId, due);
+      if (!row) continue;
+      found = true;
+      await this.#check(row);
+    }
+    return found;
   }
 
   async #check(row: SubscriptionRow): Promise<void> {
@@ -53,7 +59,9 @@ export class Follower {
   async #update(row: SubscriptionRow): Promise<number> {
     const { id, ownerId, url, keep } = row;
     const { store, subscriptions, links, signal } = this.#options;
-    const found = await links.read(url, signal, keep ?? undefined);
+    const found = await links.read(url, signal, {
+      limit: keep ?? undefined,
+    });
     const wanted = found.videos.slice(0, keep ?? undefined);
     const known = await subscriptions.knownVideos(id);
     // A video that the user removed stays known, so it does not come back.

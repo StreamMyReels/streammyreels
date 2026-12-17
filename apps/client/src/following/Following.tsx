@@ -13,6 +13,7 @@ import {
   useAction,
   usePage,
 } from '../ui';
+import { FollowForm } from './FollowForm';
 import { SubscriptionCard } from './SubscriptionCard';
 
 interface Props {
@@ -74,11 +75,12 @@ export function Following({ data, onShow }: Props) {
           </View>
         ) : null}
       </View>
+      <FollowForm onFollowed={refresh} />
       <AlertText text={error} />
       {groups.length === 0 ? (
         <Empty
           title="You follow nothing yet"
-          hint="Paste a link to a channel or playlist in the Videos tab, and choose Follow. New videos then arrive by themselves."
+          hint="Paste a link to a channel or playlist above. New videos then arrive by themselves."
         />
       ) : null}
       {groups.map(({ name, items }) => (

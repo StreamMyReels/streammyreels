@@ -9,6 +9,7 @@ export {
   thumbnailUrl,
 } from './downloads';
 export { addList, listLists, removeList, updateList } from './lists';
+export { changeSettings, getSettings } from './settings';
 export {
   checkSubscriptions,
   follow,

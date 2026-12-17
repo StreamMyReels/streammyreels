@@ -1,5 +1,5 @@
 const ROUTES =
-  /^\/api\/(health|lookups|downloads(\/many|\/:id(\/(file|thumbnail|watched))?)?|lists(\/:id)?|subscriptions(\/check|\/:id)?)$/;
+  /^\/api\/(health|lookups|settings|downloads(\/many|\/:id(\/(file|thumbnail|watched))?)?|lists(\/:id)?|subscriptions(\/check|\/:id)?)$/;
 
 /** Names a path without its ids, so that the number of routes stays small. */
 export function routeName(path: string): string {

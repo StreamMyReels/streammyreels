@@ -16,7 +16,7 @@ export const envSchema = z.object({
     .max(10080)
     .default(60)
     .describe(
-      'Minutes between looking for new videos in a followed channel or playlist.',
+      'Minutes between looking for new videos in a followed channel or playlist, until you choose another time in the app.',
     ),
   RECHECK_HOURS: z.coerce
     .number()

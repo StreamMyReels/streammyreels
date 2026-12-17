@@ -8,6 +8,7 @@ import { downloadSchema } from '@streammyreels/shared';
 import { createApp } from '../src/api/index.ts';
 import type { Downloader } from '../src/download/downloader.ts';
 import { type LinkReader, Worker } from '../src/download/index.ts';
+import { UserSettings } from '../src/settings/index.ts';
 import { LocalStorage } from '../src/storage/index.ts';
 import { Follower } from '../src/subscriptions/index.ts';
 
@@ -53,11 +54,14 @@ export async function setup(
     pollMs: 5,
   }).run();
   const links = { read };
+  const userSettings = new UserSettings(database.settings, {
+    checkEveryMinutes: 60,
+  });
   const follower = new Follower({
     ...database,
     storage,
     links,
-    checkEveryMs: 3_600_000,
+    userSettings,
     signal: stop.signal,
     pollMs: 5,
   }).run();
@@ -67,7 +71,7 @@ export async function setup(
     database.close();
     await rm(dir, { recursive: true });
   });
-  const app = createApp({ ...database, storage, links });
+  const app = createApp({ ...database, storage, links, userSettings });
   const send = (method: string, path: string, body: unknown) =>
     app.request(`/api${path}`, {
       method,

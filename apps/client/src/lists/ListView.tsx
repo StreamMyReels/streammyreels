@@ -2,8 +2,17 @@ import type { Download, VideoList } from '@streammyreels/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { removeList, updateList } from '../api';
-import { AlertText, Button, Empty, Label, useAction } from '../ui';
+import {
+  AlertText,
+  Button,
+  ConfirmSheet,
+  Empty,
+  Label,
+  Sheet,
+  useAction,
+} from '../ui';
 import { Player } from '../video';
+import { AddVideos } from './AddVideos';
 import { ListRow } from './ListRow';
 import { NameForm } from './NameForm';
 import { useOrder } from './use-order';
@@ -19,8 +28,9 @@ export function ListView({ list, downloads, onChanged }: Props) {
   const [playing, setPlaying] = useState<string>();
   // Another version of that video, which is not in the list itself.
   const [version, setVersion] = useState<string>();
-  const [open, setOpen] = useState<'rename' | 'remove'>();
+  const [open, setOpen] = useState<'rename' | 'remove' | 'add'>();
   const { busy, error, run } = useAction();
+  const close = () => setOpen(undefined);
   const change = (action: () => Promise<unknown>) =>
     run(async () => {
       await action().finally(onChanged);
@@ -59,6 +69,11 @@ export function ListView({ list, downloads, onChanged }: Props) {
           onPress={() => setOpen('remove')}
         />
         <Button
+          kind="outline"
+          label="Add videos"
+          onPress={() => setOpen('add')}
+        />
+        <Button
           kind="primary"
           label="Play all"
           disabled={ready.length === 0}
@@ -66,28 +81,38 @@ export function ListView({ list, downloads, onChanged }: Props) {
         />
       </View>
       {open === 'rename' ? (
-        <NameForm
-          initial={list.name}
-          action="Save"
-          busy={busy}
-          onSubmit={(name) => change(() => updateList(list.id, { name }))}
-        />
+        <Sheet title="Rename this list" onClose={close}>
+          <NameForm
+            initial={list.name}
+            action="Save"
+            busy={busy}
+            onSubmit={(name) => change(() => updateList(list.id, { name }))}
+          />
+          <AlertText text={error} />
+        </Sheet>
       ) : null}
       {open === 'remove' ? (
-        <View style={styles.top}>
-          <Label style={styles.name}>
-            Delete this list? Its videos stay in your library.
-          </Label>
-          <Button label="Keep" onPress={() => setOpen(undefined)} />
-          <Button
-            kind="danger"
-            label="Delete"
-            describe={`Delete ${list.name} for good`}
-            onPress={() => change(() => removeList(list.id))}
-          />
-        </View>
+        <ConfirmSheet
+          title={`Delete ${list.name}?`}
+          text="Its videos stay in your library."
+          action="Delete"
+          busy={busy}
+          error={error}
+          onConfirm={() => change(() => removeList(list.id))}
+          onClose={close}
+        />
       ) : null}
-      <AlertText text={error} />
+      {open === 'add' ? (
+        <AddVideos
+          list={list}
+          downloads={downloads}
+          busy={busy}
+          error={error}
+          onAdd={(ids) => save([...order.ids, ...ids])}
+          onClose={close}
+        />
+      ) : null}
+      <AlertText text={open ? '' : error} />
       {current ? (
         <Player
           key={current.id}
@@ -101,7 +126,7 @@ export function ListView({ list, downloads, onChanged }: Props) {
       {order.ids.length === 0 ? (
         <Empty
           title="Nothing here yet"
-          hint="Use the list button on a video to add it."
+          hint="Select Add videos above. The list button on a video in the Videos tab does the same."
         />
       ) : null}
       <View>

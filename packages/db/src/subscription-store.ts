@@ -18,8 +18,13 @@ export interface SubscriptionStore {
   remove(ownerId: string, id: string): Promise<boolean>;
   /** Asks for a check of everything the owner follows. */
   requestCheck(ownerId: string): Promise<void>;
-  /** Of all owners: the one that waits longest for a check, if any. */
-  nextDue(lastCheckBefore: Date): Promise<SubscriptionRow | undefined>;
+  /** Everyone who follows something. */
+  owners(): Promise<string[]>;
+  /** The one that waits longest for a check, if any. */
+  nextDue(
+    ownerId: string,
+    lastCheckBefore: Date,
+  ): Promise<SubscriptionRow | undefined>;
   finishCheck(
     id: string,
     result: { videos: number } | { error: string },

@@ -4,6 +4,7 @@ import { openSqlite } from '@streammyreels/db';
 import { createApp } from '../src/api/index.ts';
 import { PrometheusMetrics } from '../src/metrics/index.ts';
 import { routeName } from '../src/metrics/route-name.ts';
+import { UserSettings } from '../src/settings/index.ts';
 import { LocalStorage } from '../src/storage/index.ts';
 
 test('paths become a small number of routes', () => {
@@ -22,6 +23,9 @@ test('measures requests, downloads and the disk', async () => {
     ...database,
     links: { read: () => Promise.reject() },
     storage: new LocalStorage('.'),
+    userSettings: new UserSettings(database.settings, {
+      checkEveryMinutes: 60,
+    }),
     metrics,
   });
   await store.add('local', 'https://example.com/a');

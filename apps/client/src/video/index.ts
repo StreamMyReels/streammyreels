@@ -1,3 +1,4 @@
+export { formatDuration } from './format';
 export { Player } from './Player';
 export { Thumbnail } from './Thumbnail';
 export { VideoMarks } from './VideoMarks';

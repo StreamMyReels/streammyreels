@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { unfollow, updateSubscription } from '../api';
 import { Rise } from '../motion';
 import { fonts, useTheme } from '../theme';
-import { AlertText, Button, Card, Label, Pill, useAction } from '../ui';
+import { AlertText, Button, Card, Label, Pill, Sheet, useAction } from '../ui';
 import { Thumbnail } from '../video';
 import { KeepPicker } from './KeepPicker';
 import { ProgressBar } from './ProgressBar';
@@ -54,50 +54,45 @@ export function SubscriptionCard(props: Props) {
         </View>
         <Label kind="note">{state}</Label>
         <ProgressBar part={videos > 0 ? downloaded / videos : 0} />
-        <AlertText text={error || (item.error ?? '')} />
-        {editing ? (
-          <Rise style={styles.edit}>
-            <KeepPicker
-              keep={item.keep}
-              onChange={(keep) =>
-                change(() => updateSubscription(item.id, { keep }))
-              }
-            />
-            <Label tone="muted">
-              Older videos are removed, unless they are in a list or deleted at
-              the source. If you unfollow, all videos stay.
-            </Label>
-            <View style={styles.actions}>
-              <Button
-                kind="danger"
-                label="Unfollow"
-                describe={`Unfollow ${item.title}`}
-                disabled={busy}
-                onPress={() => change(() => unfollow(item.id))}
-              />
-              <Button
-                kind="outline"
-                label="Close"
-                onPress={() => setEditing(false)}
-              />
-            </View>
-          </Rise>
-        ) : (
+        <AlertText text={item.error ?? ''} />
+        <View style={styles.actions}>
+          <Button
+            label={item.keep === null ? 'Keeps all' : `Keeps ${item.keep}`}
+            describe={`Change how ${item.title} is followed`}
+            onPress={() => setEditing(true)}
+          />
+          <Button
+            kind="outline"
+            label="Show videos"
+            describe={`Show videos of ${item.title}`}
+            onPress={onShow}
+          />
+        </View>
+      </View>
+      {editing ? (
+        <Sheet title={item.title} onClose={() => setEditing(false)}>
+          <KeepPicker
+            keep={item.keep}
+            onChange={(keep) =>
+              change(() => updateSubscription(item.id, { keep }))
+            }
+          />
+          <Label tone="muted">
+            Older videos are removed, unless they are in a list or deleted at
+            the source. If you unfollow, all videos stay.
+          </Label>
           <View style={styles.actions}>
             <Button
-              label={item.keep === null ? 'Keeps all' : `Keeps ${item.keep}`}
-              describe={`Change how ${item.title} is followed`}
-              onPress={() => setEditing(true)}
-            />
-            <Button
-              kind="outline"
-              label="Show videos"
-              describe={`Show videos of ${item.title}`}
-              onPress={onShow}
+              kind="danger"
+              label="Unfollow"
+              describe={`Unfollow ${item.title}`}
+              disabled={busy}
+              onPress={() => change(() => unfollow(item.id))}
             />
           </View>
-        )}
-      </View>
+          <AlertText text={error} />
+        </Sheet>
+      ) : null}
     </Card>
   );
 }
@@ -115,7 +110,6 @@ const styles = StyleSheet.create({
   },
   letter: { fontSize: 22, fontFamily: fonts.heading },
   name: { flex: 1, minWidth: 0 },
-  edit: { gap: 10 },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

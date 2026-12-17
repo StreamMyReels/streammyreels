@@ -1,4 +1,4 @@
-import { createDownloadSchema } from '@streammyreels/shared';
+import { createLookupSchema } from '@streammyreels/shared';
 import { Hono } from 'hono';
 import type { AppOptions } from './app-options.ts';
 import { readJson } from './read-json.ts';
@@ -10,9 +10,9 @@ export function lookupRoutes({ links }: Pick<AppOptions, 'links'>): Hono {
   const app = new Hono();
 
   app.post('/', async (c) => {
-    const { url } = await readJson(
+    const { url, wholeList } = await readJson(
       c,
-      createDownloadSchema,
+      createLookupSchema,
       'Enter a valid link',
     );
     // Also ends when the user stops waiting.
@@ -21,7 +21,7 @@ export function lookupRoutes({ links }: Pick<AppOptions, 'links'>): Hono {
       AbortSignal.timeout(TIMEOUT_MS),
     ]);
     try {
-      return c.json(await links.read(url, signal));
+      return c.json(await links.read(url, signal, { wholeList }));
     } catch (error) {
       return c.json({ error: (error as Error).message }, 422);
     }

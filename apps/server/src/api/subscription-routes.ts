@@ -23,7 +23,12 @@ export function subscriptionRoutes({
   const app = new Hono();
 
   app.get('/', async (c) =>
-    c.json((await subscriptions.list(OWNER)).map(toSubscription)),
+    c.json(
+      (await subscriptions.list(OWNER))
+        // Databases sort by code, which puts accents and small letters last.
+        .sort((a, b) => a.title.localeCompare(b.title))
+        .map(toSubscription),
+    ),
   );
 
   app.post('/', async (c) => {

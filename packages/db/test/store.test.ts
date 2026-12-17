@@ -116,7 +116,7 @@ for (const [name, open] of Object.entries(databases)) {
       const row = await subscriptions.add('a', follow);
       assert.ok(row);
       assert.equal(await subscriptions.add('a', follow), undefined);
-      assert.equal((await subscriptions.nextDue(new Date(0)))?.id, row.id);
+      assert.equal((await subscriptions.nextDue('a', new Date(0)))?.id, row.id);
 
       const urls = ['https://e.com/1', 'https://e.com/2'];
       await store.add('a', 'https://e.com/1');
@@ -124,7 +124,7 @@ for (const [name, open] of Object.entries(databases)) {
       await store.addMany('a', videos, row.id);
       await subscriptions.addKnownVideos(row.id, urls);
       await subscriptions.finishCheck(row.id, { videos: 2 });
-      assert.equal(await subscriptions.nextDue(new Date(0)), undefined);
+      assert.equal(await subscriptions.nextDue('a', new Date(0)), undefined);
       assert.deepEqual(await subscriptions.knownVideos(row.id), new Set(urls));
       const downloads = await store.list('a');
       assert.equal(downloads.length, 2);

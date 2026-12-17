@@ -114,13 +114,25 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
       .where(eq(subscriptions.ownerId, ownerId));
   }
 
-  async nextDue(lastCheckBefore: Date): Promise<SubscriptionRow | undefined> {
+  async owners(): Promise<string[]> {
+    const { subscriptions } = this.#tables;
+    const rows = await this.#db
+      .selectDistinct({ ownerId: subscriptions.ownerId })
+      .from(subscriptions);
+    return rows.map((row) => row.ownerId);
+  }
+
+  async nextDue(
+    ownerId: string,
+    lastCheckBefore: Date,
+  ): Promise<SubscriptionRow | undefined> {
     const { subscriptions } = this.#tables;
     const { checkedAt, createdAt } = subscriptions;
+    const due = or(isNull(checkedAt), lt(checkedAt, lastCheckBefore));
     const [row] = await this.#db
       .select()
       .from(subscriptions)
-      .where(or(isNull(checkedAt), lt(checkedAt, lastCheckBefore)))
+      .where(and(eq(subscriptions.ownerId, ownerId), due))
       // The databases disagree on where null sorts.
       .orderBy(
         sql`case when ${checkedAt} is null then 0 else 1 end`,

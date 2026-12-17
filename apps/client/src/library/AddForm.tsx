@@ -1,41 +1,54 @@
 import { createDownloadSchema, type Lookup } from '@streammyreels/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { addDownload, lookUp } from '../api';
-import { AlertText, Button, Field, Label, useAction } from '../ui';
+import { addDownload, addDownloads, lookUp } from '../api';
+import { AlertText, Button, Field, Label, useAction, usePage } from '../ui';
 import { FoundCard } from './FoundCard';
 import { isVideoLink } from './is-video-link';
+
+/** Downloading more than this at once needs a second look. */
+const MANY = 50;
 
 interface Props {
   onAdded: () => Promise<void>;
   onFollowed: () => void;
 }
 
-/** Takes any link, and asks what to do with a channel or playlist. */
+/** Takes any link, to download it directly or to look inside first. */
 export function AddForm({ onAdded, onFollowed }: Props) {
+  const { narrow } = usePage();
   const [text, setText] = useState('');
   const [found, setFound] = useState<Lookup>();
   const { busy, error, run, setError } = useAction();
 
-  const add = () => {
+  /** Runs `work` with the link, if it is one. */
+  const withLink = (work: (url: string) => Promise<void>) => {
     const body = createDownloadSchema.safeParse({ url: text.trim() });
     if (!body.success) {
       setError('Enter a link that starts with http:// or https://');
       return;
     }
-    const { url } = body.data;
     run(async () => {
       setFound(undefined);
-      const lookup = isVideoLink(url) ? undefined : await lookUp(url);
-      if (lookup && lookup.kind !== 'video') {
-        setFound(lookup);
-      } else {
-        await addDownload({ url });
-        await onAdded();
-      }
+      await work(body.data.url);
       setText('');
     });
   };
+  const inspect = () =>
+    withLink(async (url) => setFound(await lookUp({ url, wholeList: true })));
+  const download = () =>
+    withLink(async (url) => {
+      const lookup = isVideoLink(url) ? undefined : await lookUp({ url });
+      if (!lookup || lookup.kind === 'video') {
+        await addDownload({ url });
+      } else if (lookup.videos.length > MANY || lookup.videos.length === 0) {
+        setFound(lookup);
+        return;
+      } else {
+        await addDownloads({ videos: lookup.videos });
+      }
+      await onAdded();
+    });
   const finish = async () => {
     setFound(undefined);
     await onAdded();
@@ -48,13 +61,25 @@ export function AddForm({ onAdded, onFollowed }: Props) {
         invalid={!!error}
         value={text}
         onChangeText={setText}
-        onSubmitEditing={add}
+        onSubmitEditing={download}
         placeholder="Paste a link to a video, playlist or channel"
         autoCapitalize="none"
         autoCorrect={false}
         inputMode="url"
       >
-        <Button kind="primary" label="Download" onPress={add} disabled={busy} />
+        <Button
+          label="Inspect"
+          describe="Inspect: see what the link holds, and choose"
+          {...(narrow && { icon: 'search' })}
+          onPress={inspect}
+          disabled={busy}
+        />
+        <Button
+          kind="primary"
+          label="Download"
+          onPress={download}
+          disabled={busy}
+        />
       </Field>
       {busy ? (
         <Label tone="muted" aria-live="polite">

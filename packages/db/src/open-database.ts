@@ -1,6 +1,7 @@
 import type { SqliteRemoteDatabase } from 'drizzle-orm/sqlite-proxy';
 import type { Database } from './database.ts';
 import { DrizzleListStore } from './drizzle-list-store.ts';
+import { DrizzleSettingsStore } from './drizzle-settings-store.ts';
 import { DrizzleStore } from './drizzle-store.ts';
 import { DrizzleSubscriptionStore } from './drizzle-subscription-store.ts';
 import type * as schema from './sqlite.ts';
@@ -14,5 +15,6 @@ export const openDatabase = (
   store: new DrizzleStore(db, tables),
   subscriptions: new DrizzleSubscriptionStore(db, tables),
   lists: new DrizzleListStore(db, tables),
+  settings: new DrizzleSettingsStore(db, tables),
   close,
 });

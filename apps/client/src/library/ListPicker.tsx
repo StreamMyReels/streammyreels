@@ -2,7 +2,6 @@ import type { VideoList } from '@streammyreels/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { addList, updateList } from '../api';
-import { Rise } from '../motion';
 import { AlertText, Button, Field, useAction } from '../ui';
 
 interface Props {
@@ -30,7 +29,7 @@ export function ListPicker({ videoId, lists, onChanged }: Props) {
       await onChanged();
     });
   return (
-    <Rise style={styles.picker}>
+    <View style={styles.picker}>
       <View style={styles.lists}>
         {lists.map((list) => (
           <Button
@@ -59,11 +58,11 @@ export function ListPicker({ videoId, lists, onChanged }: Props) {
         />
       </Field>
       <AlertText text={error} />
-    </Rise>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  picker: { gap: 10, paddingHorizontal: 12, paddingBottom: 12 },
+  picker: { gap: 14 },
   lists: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

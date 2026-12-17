@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import { type ReactNode, useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { fontFiles } from './font-files';
 import { nextChoice } from './next-choice';
 import { palettes } from './palettes';
@@ -24,10 +24,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       .catch(() => setChoice('machine'));
   }, []);
 
+  const scheme = !choice || choice === 'machine' ? system : choice;
+  useEffect(() => {
+    // Scrollbars and other parts that the browser draws.
+    if (Platform.OS === 'web') {
+      document.documentElement.style.colorScheme = scheme;
+    }
+  }, [scheme]);
+
   // Waiting avoids a flash of the wrong theme or font.
   if (choice === undefined || !(loaded || fontError)) return null;
 
-  const scheme = choice === 'machine' ? system : choice;
   const next = nextChoice(choice, system);
   const switchTheme = () => {
     setChoice(next);

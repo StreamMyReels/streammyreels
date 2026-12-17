@@ -1,6 +1,7 @@
 import { type Lookup, lookupSchema } from '@streammyreels/shared';
 import { z } from 'zod';
 import type { LinkReader } from './link-reader.ts';
+import type { ReadOptions } from './read-options.ts';
 import { runYtDlp } from './run-yt-dlp.ts';
 
 const MAX_VIDEOS = 5000;
@@ -36,9 +37,9 @@ export class YtDlpLinkReader implements LinkReader {
   async read(
     url: string,
     signal: AbortSignal,
-    limit = MAX_VIDEOS,
+    options: ReadOptions = {},
   ): Promise<Lookup> {
-    const info = await this.#info(url, signal, limit);
+    const info = await this.#info(url, signal, options);
     const link = info.webpage_url ?? url;
     if (!info.entries) {
       const title = info.title || link;
@@ -77,10 +78,11 @@ export class YtDlpLinkReader implements LinkReader {
     });
   }
 
-  async #info(url: string, signal: AbortSignal, limit: number) {
+  async #info(url: string, signal: AbortSignal, options: ReadOptions) {
+    const { limit = MAX_VIDEOS, wholeList } = options;
     const args = [
       '--flat-playlist',
-      '--no-playlist',
+      wholeList ? '--yes-playlist' : '--no-playlist',
       '--playlist-end',
       String(limit),
       '--dump-single-json',

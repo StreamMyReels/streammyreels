@@ -2,6 +2,7 @@ import type { Database } from '@streammyreels/db';
 import type { Config } from '../config.ts';
 import type { LinkReader } from '../download/index.ts';
 import type { Metrics } from '../metrics/index.ts';
+import type { UserSettings } from '../settings/index.ts';
 import type { Storage } from '../storage/index.ts';
 
 export interface AppOptions
@@ -9,5 +10,6 @@ export interface AppOptions
     Pick<Database, 'store' | 'subscriptions' | 'lists'> {
   storage: Storage;
   links: LinkReader;
+  userSettings: UserSettings;
   metrics?: Metrics | undefined;
 }

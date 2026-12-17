@@ -1,6 +1,7 @@
 import {
   type CreateDownload,
   type CreateDownloads,
+  type CreateLookup,
   type Download,
   downloadSchema,
   type Lookup,
@@ -13,8 +14,8 @@ export async function listDownloads(): Promise<Download[]> {
   return downloadSchema.array().parse(await res.json());
 }
 
-export async function lookUp(url: string): Promise<Lookup> {
-  const res = await request('POST', '/lookups', { url });
+export async function lookUp(body: CreateLookup): Promise<Lookup> {
+  const res = await request('POST', '/lookups', body);
   return lookupSchema.parse(await res.json());
 }
 

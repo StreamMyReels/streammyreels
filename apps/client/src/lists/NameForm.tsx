@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Rise } from '../motion';
 import { Button, Field } from '../ui';
 
 interface Props {
@@ -17,23 +16,21 @@ export function NameForm({ initial = '', action, busy, onSubmit }: Props) {
     if (name.trim()) onSubmit(name.trim());
   };
   return (
-    <Rise>
-      <Field
-        label="Name of the list"
-        placeholder="Name of the list"
-        autoFocus
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={submit}
-        maxLength={100}
-      >
-        <Button
-          kind="primary"
-          label={action}
-          disabled={busy || !name.trim()}
-          onPress={submit}
-        />
-      </Field>
-    </Rise>
+    <Field
+      label="Name of the list"
+      placeholder="Name of the list"
+      autoFocus
+      value={name}
+      onChangeText={setName}
+      onSubmitEditing={submit}
+      maxLength={100}
+    >
+      <Button
+        kind="primary"
+        label={action}
+        disabled={busy || !name.trim()}
+        onPress={submit}
+      />
+    </Field>
   );
 }

@@ -1,12 +1,10 @@
 import type { Lookup } from '@streammyreels/shared';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { addDownloads, follow } from '../api';
-import { KeepPicker } from '../following';
+import { addDownloads } from '../api';
+import { ChooseVideos } from '../choose';
+import { FollowOffer } from '../following';
+import { useTheme } from '../theme';
 import { AlertText, Button, Card, Label, useAction } from '../ui';
-import { ChooseVideos } from './ChooseVideos';
-
-const CHANNEL_KEEP = 10;
 
 interface Props {
   found: Lookup;
@@ -15,22 +13,16 @@ interface Props {
   onFollowed: () => Promise<void>;
 }
 
-/** Asks what to do with a channel or playlist. */
+/** Shows what a link holds: choose videos, or follow it. */
 export function FoundCard({ found, onClose, onAdded, onFollowed }: Props) {
   const { url, kind, title, videos } = found;
-  const [keep, setKeep] = useState(kind === 'channel' ? CHANNEL_KEEP : null);
-  const [choosing, setChoosing] = useState(false);
+  const { colors } = useTheme();
   const { busy, error, run } = useAction();
-  const download = (chosen: Lookup['videos']) =>
+  const download = (links: string[]) =>
     run(async () => {
-      await addDownloads({ videos: chosen });
+      const chosen = new Set(links);
+      await addDownloads({ videos: videos.filter((v) => chosen.has(v.url)) });
       await onAdded();
-    });
-  const start = () =>
-    run(async () => {
-      if (kind === 'video') return;
-      await follow({ url, kind, title, keep });
-      await onFollowed();
     });
   const count = `${videos.length} ${videos.length === 1 ? 'video' : 'videos'}`;
 
@@ -41,47 +33,33 @@ export function FoundCard({ found, onClose, onAdded, onFollowed }: Props) {
           <View style={styles.title}>
             <Label kind="section">{title}</Label>
             <Label kind="note">
-              {kind === 'channel' ? 'Channel' : 'Playlist'}, {count}
+              {
+                { video: 'Video', channel: 'Channel', playlist: 'Playlist' }[
+                  kind
+                ]
+              }
+              {kind === 'video' ? '' : `, ${count}`}
             </Label>
           </View>
           <Button icon="close" label="Close" onPress={onClose} />
         </View>
-        {choosing ? (
-          <ChooseVideos videos={videos} busy={busy} onDownload={download} />
-        ) : (
-          <>
-            {kind === 'channel' ? (
-              <KeepPicker keep={keep} onChange={setKeep} />
-            ) : null}
-            <Label tone="muted">
-              {keep === null
-                ? 'Following downloads all videos, and new ones when they come out.'
-                : `Following downloads the newest ${keep}, and new ones when they come out.`}
-            </Label>
-            <View style={styles.actions}>
-              <Button
-                kind="primary"
-                label={`Follow this ${kind}`}
-                disabled={busy}
-                onPress={start}
-              />
-              {videos.length > 0 ? (
-                <>
-                  <Button
-                    kind="outline"
-                    label="Choose videos"
-                    onPress={() => setChoosing(true)}
-                  />
-                  <Button
-                    kind="outline"
-                    label={`Download all ${videos.length}`}
-                    disabled={busy}
-                    onPress={() => download(videos)}
-                  />
-                </>
-              ) : null}
-            </View>
-          </>
+        {videos.length > 0 ? (
+          <ChooseVideos
+            videos={videos.map((v) => ({ ...v, key: v.url }))}
+            action="Download"
+            busy={busy}
+            onChoose={download}
+          />
+        ) : null}
+        {kind === 'video' ? null : (
+          <View style={[styles.follow, { borderColor: colors.border }]}>
+            <FollowOffer
+              url={url}
+              kind={kind}
+              title={title}
+              onFollowed={onFollowed}
+            />
+          </View>
         )}
         <AlertText text={error} />
       </View>
@@ -93,5 +71,5 @@ const styles = StyleSheet.create({
   body: { padding: 18, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   title: { flex: 1, gap: 3 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  follow: { borderTopWidth: 1, paddingTop: 14 },
 });

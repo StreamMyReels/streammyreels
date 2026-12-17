@@ -16,5 +16,7 @@ export function videoNote(item: Download): string {
   const date = new Date(item.createdAt).toLocaleDateString(undefined, {
     dateStyle: 'medium',
   });
-  return channel ? `${channel}, ${date}` : date;
+  // The marks keep a name that runs from the right apart from the date, and
+  // the line itself running from the left.
+  return channel ? `\u200e\u2068${channel}\u2069, ${date}` : date;
 }

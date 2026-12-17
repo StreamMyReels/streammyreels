@@ -15,6 +15,7 @@ import {
 } from './download/index.ts';
 import { log } from './log.ts';
 import { PrometheusMetrics, serveMetrics } from './metrics/index.ts';
+import { UserSettings } from './settings/index.ts';
 import { LocalStorage } from './storage/index.ts';
 import { Follower } from './subscriptions/index.ts';
 
@@ -26,6 +27,9 @@ const database = await openSqlite(join(dataDir, 'streammyreels.db'));
 const { store } = database;
 const storage = new LocalStorage(join(dataDir, 'videos'));
 const links = new YtDlpLinkReader(config.YT_DLP_PATH);
+const userSettings = new UserSettings(database.settings, {
+  checkEveryMinutes: config.CHECK_EVERY_MINUTES,
+});
 const stop = new AbortController();
 const metrics = config.METRICS_PORT
   ? new PrometheusMetrics(store, dataDir)
@@ -45,6 +49,7 @@ const server =
             ...database,
             storage,
             links,
+            userSettings,
             metrics,
           }).fetch,
           port: config.PORT,
@@ -60,7 +65,7 @@ const worker =
           ...database,
           storage,
           links,
-          checkEveryMs: config.CHECK_EVERY_MINUTES * 60_000,
+          userSettings,
           signal: stop.signal,
         }).run(),
         new NameFinder(store, links, stop.signal).run(),

@@ -5,16 +5,21 @@ description: Follow channels and playlists, and put videos in lists of your own.
 
 ## Follow a channel or playlist
 
-Paste its link in the **Videos** tab, like the link to a video. The app shows what it found, and you
-choose:
+Paste its link in the **Videos** tab and select **Inspect**. The app shows what the link holds, and
+downloads nothing yet. Then either:
 
-- **Follow**: downloads the videos, and new ones when they come out
-- **Choose videos**: downloads only the ones you pick
-- **Download all**: downloads what is there now, and nothing later
+- select the videos you want, and **Download** them
+- **Follow** it: this downloads its videos, and new ones when they come out
+
+You can also paste the link in the **Following** tab, which asks only how many videos to keep.
+
+**Download** beside the link skips this step and gets everything there is now. With more than 50 videos
+the app shows them first. A link to a video inside a playlist downloads only that video, and **Inspect**
+shows the whole playlist.
 
 What you follow is in the **Following** tab. A pink dot on the tab means that there are videos you
-have not watched yet. The app looks for new videos every hour. You can change that in the
-[settings](/reference/settings/), or select **Check now**.
+have not watched yet. The app looks for new videos every hour. Select the sliders at the
+top to open **Settings** and choose another time, from 15 minutes to a week, or select **Check now**.
 
 ## How many videos are kept
 
@@ -50,7 +55,8 @@ change that leaves the length the same, such as a blurred part.
 
 ## Make lists
 
-Select the list icon on a video to put it in a list, or in a new one. In the **Lists** tab you can:
+Make one in the **Lists** tab, and select **Add videos** to choose from your library. The list icon on a
+video in the **Videos** tab does the same for that video. In the **Lists** tab you can also:
 
 - drag a video by its dots to change the order, or use the arrow
 - play the whole list, one video after the other

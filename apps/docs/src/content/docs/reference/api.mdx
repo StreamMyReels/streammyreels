@@ -4,12 +4,14 @@ description: Add, list, play and remove downloads from your own programs.
 ---
 
 import {
+  createLookupSchema,
   createDownloadSchema,
   createDownloadsSchema,
   createListSchema,
   createSubscriptionSchema,
   downloadSchema,
   lookupSchema,
+  settingsSchema,
   subscriptionSchema,
   updateListSchema,
   updateSubscriptionSchema,
@@ -76,7 +78,9 @@ Removes the download and its video. Answers `204`, or `404` if there is no such 
 
 ## Look up a link
 
-`POST /api/lookups` with a `url`
+`POST /api/lookups`
+
+<SchemaTable schema={createLookupSchema} />
 
 Tells what a link leads to, without downloading it. This can take some seconds. Answers `422` with
 the reason if the link cannot be read.
@@ -112,6 +116,14 @@ Answers `201` with the new [list](#the-list-object).
 - `PATCH /api/lists/{id}` answers `204` and takes one or both of:
 
 <SchemaTable schema={updateListSchema} />
+
+## Change the settings
+
+- `GET /api/settings` answers with all of them:
+
+<SchemaTable schema={settingsSchema} />
+
+- `PATCH /api/settings` takes those you want to change, and answers with all of them.
 
 ## Check that the server runs
 

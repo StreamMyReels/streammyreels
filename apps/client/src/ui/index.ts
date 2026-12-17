@@ -1,10 +1,12 @@
 export { AlertText } from './AlertText';
 export { Button } from './Button';
 export { Card } from './Card';
+export { ConfirmSheet } from './ConfirmSheet';
 export { Empty } from './Empty';
 export { Field } from './Field';
 export { Icon } from './Icon';
 export { Label } from './Label';
 export { Pill } from './Pill';
+export { Sheet } from './Sheet';
 export { useAction } from './use-action';
 export { usePage } from './use-page';
