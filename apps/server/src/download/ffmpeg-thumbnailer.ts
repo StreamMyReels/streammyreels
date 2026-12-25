@@ -8,12 +8,24 @@ export class FfmpegThumbnailer implements Thumbnailer {
   async create(
     video: string,
     target: string,
+    atSeconds: number,
     signal: AbortSignal,
   ): Promise<void> {
-    // "thumbnail" picks the most typical of the first frames, which skips most
+    // "thumbnail" picks the most typical of the frames there, which skips most
     // black and blurred ones.
     const filter = 'thumbnail,scale=640:-2';
-    const args = ['-v', 'error', '-i', video, '-vf', filter, '-frames:v', '1'];
+    const args = [
+      '-v',
+      'error',
+      '-ss',
+      String(atSeconds),
+      '-i',
+      video,
+      '-vf',
+      filter,
+      '-frames:v',
+      '1',
+    ];
     await run('ffmpeg', [...args, target], { signal });
   }
 }

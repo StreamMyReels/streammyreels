@@ -12,3 +12,5 @@ applyTo: "apps/client/**"
   use a `.web.tsx` file where the web must differ.
 - The server address is never hard-coded: users connect to their own server.
 - Parse API responses with schemas from `@streammyreels/shared`.
+- Menus, forms and questions open in a `Sheet` (or `ConfirmSheet`): clicking away always closes them.
+- Names come in every language: show them with `Label`, and search with `simpleText`.

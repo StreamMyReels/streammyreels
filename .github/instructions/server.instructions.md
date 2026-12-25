@@ -13,7 +13,8 @@ applyTo: "apps/server/**,packages/**"
 - Start programs with `execFile` or `spawn` and an argument list, never a shell string. Put `--`
   before user-supplied values.
 - Build file paths from ids the server created, never from user input.
-- `packages/db/src/sqlite.ts` and `postgres.ts` change together. Never edit a migration that is on `master`.
+- `packages/db/src/sqlite.ts` and `postgres.ts` change together. There is one migration until
+  the first release, made anew on every change. After that, never edit a released migration.
 - Keep downloads in a temporary folder and delete them once stored, also when it fails.
 - Log JSON lines to stdout. Never log tokens or passwords.
 - Tests use `node:test`, in `test/` beside `src/`.

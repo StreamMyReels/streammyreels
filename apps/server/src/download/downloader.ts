@@ -1,3 +1,4 @@
+import type { DownloadProgress } from '@streammyreels/db';
 import type { Downloaded } from './downloaded.ts';
 
 export interface Downloader {
@@ -6,5 +7,6 @@ export interface Downloader {
     url: string,
     folder: string,
     signal: AbortSignal,
+    onProgress: (progress: DownloadProgress) => void,
   ): Promise<Downloaded>;
 }

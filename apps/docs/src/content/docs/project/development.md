@@ -24,13 +24,19 @@ Each command has its own ports, so all of them can run at the same time. `make h
 | ----------------- | --------------------------------------------- | ---------------------------------------- |
 | `make up`         | The app and this site, as they are deployed   | `localhost:9000` and `localhost:9001`    |
 | `make dev-app`    | The app with hot reload, and its API          | `localhost:9002` and `localhost:9003`    |
+| `make dev-android` | The app on an Android phone or emulator      | `9005`, and the API on `9003`            |
+| `make dev-ios`    | The app on an iPhone or simulator             | `9005`, and the API on `9003`            |
 | `make dev-docs`   | This site with hot reload                     | `localhost:9004`                         |
 
 With the `dev` commands, every change you save shows up at once. Stop them with Ctrl+C.
 
-`make down` stops the containers. `make clean` also deletes the images and build output. Both keep your
-videos. `make up` uses the same data as a
+`make down` stops the containers. It keeps your videos. `make up` uses the same data as a
 [self-hosted installation](/getting-started/installation/) on this machine.
+
+:::caution
+`make clean` starts over: it also deletes **all videos and the database**, the images and the build output.
+Until the first release you need it when an update changes the database, and the app then says so in its log.
+:::
 
 To run a second copy beside the first, give it another name and other ports:
 
@@ -82,3 +88,11 @@ The [settings](/reference/settings/) and [API](/reference/api/) tables come from
 [copilot-instructions.md](https://github.com/StreamMyReels/streammyreels/blob/master/.github/copilot-instructions.md) has the rules for
 people and agents. Detailed rules are in `.github/instructions`, and step-by-step tasks in
 `.github/skills`. They are in GitHub Copilot's format, and Claude Code reads the same files.
+
+## On a phone
+
+`make dev-android` and `make dev-ios` show a code. Install Expo Go on a phone in the same network and
+scan it. With a running Android emulator, or with Xcode on a Mac, the app opens there instead.
+
+The API then accepts connections from your whole network, with no login, until you run `make down`. If
+the phone cannot connect, name this machine's address: `make dev-ios PHONE_HOST=192.168.1.20`.

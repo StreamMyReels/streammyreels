@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Download animation options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+body{margin:0}
+.dark{--bg:#12111c;--surface:#1d1b2a;--raised:#262438;--fg:#f2f1f7;--muted:#a3a2ba;--line:#322f47;--blue:#7c89ff;--pink:#f33777;--fill:#d81b5a;--ok:#5ada16;--glow:rgba(94,110,250,.17);--lane:#34314b}
+.light{--bg:#f5f5fc;--surface:#ffffff;--raised:#ececf7;--fg:#14131f;--muted:#5d5c74;--line:#dcdbea;--blue:#4553e6;--pink:#d81b5a;--fill:#d81b5a;--ok:#2b6a0b;--glow:rgba(94,110,250,.13);--lane:#d5d4e6}
+</style>
+</helmet>
+<div class="dark" style="background: var(--bg); color: var(--fg); font: 400 16px/1.5 'IBM Plex Sans', sans-serif; min-height: 480px; box-sizing: border-box; padding: 40px"><h1 style="font: 600 34px/1.1 'IBM Plex Sans Condensed', sans-serif; margin: 0 0 28px">While a video downloads</h1><div style="display: flex; flex-wrap: wrap; gap: 28px"><section style="flex: 1 1 320px; min-width: 0"><div style="border: 1px solid var(--line); border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9"><dc-import name="Stream" kind="a" p="{{ p }}" hint-size="100%,220px"></dc-import></div><h2 style="font: 600 22px 'IBM Plex Sans Condensed', sans-serif; margin: 16px 0 4px">A. Stream</h2><p style="margin: 0; color: var(--muted)">Pieces of the video travel to your library. The ring closes at 100%.</p></section><section style="flex: 1 1 320px; min-width: 0"><div style="border: 1px solid var(--line); border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9"><dc-import name="Stream" kind="b" p="{{ p }}" hint-size="100%,220px"></dc-import></div><h2 style="font: 600 22px 'IBM Plex Sans Condensed', sans-serif; margin: 16px 0 4px">B. Fill</h2><p style="margin: 0; color: var(--muted)">The lines light up from left to right with the percentage.</p></section><section style="flex: 1 1 320px; min-width: 0"><div style="border: 1px solid var(--line); border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9"><dc-import name="Stream" kind="c" p="{{ p }}" hint-size="100%,220px"></dc-import></div><h2 style="font: 600 22px 'IBM Plex Sans Condensed', sans-serif; margin: 16px 0 4px">C. Reel</h2><p style="margin: 0; color: var(--muted)">Pieces fall into a turning reel. One mark lights up per 2.5%.</p></section></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1280, "height": 480}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { p: 64 }; }
+componentDidMount() { const mq = window.matchMedia('(prefers-reduced-motion: reduce)'); this.timer = setInterval(() => { if (!mq.matches) this.setState((s) => ({ p: s.p >= 100 ? 0 : s.p + 1 })); }, 250); }
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() { return { p: this.state.p }; }
+}
+</script>
+</body>
+</html>

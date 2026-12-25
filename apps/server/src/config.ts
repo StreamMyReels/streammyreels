@@ -8,7 +8,27 @@ export const envSchema = z.object({
     .min(1)
     .max(20)
     .default(2)
-    .describe('Downloads running at the same time, from 1 to 20.'),
+    .describe(
+      'Downloads running at the same time, from 1 to 20, until you choose another number in the app.',
+    ),
+  CHECK_EVERY_MINUTES: z.coerce
+    .number()
+    .int()
+    .min(5)
+    .max(10080)
+    .default(60)
+    .describe(
+      'Minutes between looking for new videos in a followed channel or playlist, until you choose another time in the app.',
+    ),
+  RECHECK_HOURS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(8760)
+    .default(24)
+    .describe(
+      'Hours between looking whether a downloaded video was deleted or replaced at its source.',
+    ),
   DATA_DIR: z
     .string()
     .default('./data')
@@ -51,7 +71,7 @@ export const envSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Address of a web client served from somewhere else, as in development.',
+      'Addresses of web clients served from somewhere else, as in development, with commas between them.',
     ),
 });
 export type Config = z.infer<typeof envSchema>;

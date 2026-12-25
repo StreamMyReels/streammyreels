@@ -12,7 +12,14 @@ export default defineConfig({
       title: 'StreamMyReels',
       description: 'Your self-hosted video library',
       logo: { src: './src/assets/logo.svg' },
-      customCss: ['./src/styles/brand.css'],
+      customCss: [
+        '@fontsource/ibm-plex-sans/400.css',
+        '@fontsource/ibm-plex-sans/500.css',
+        '@fontsource/ibm-plex-sans/600.css',
+        '@fontsource/ibm-plex-sans-condensed/600.css',
+        '@fontsource/ibm-plex-mono/400.css',
+        './src/styles/brand.css',
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: repository }],
       editLink: { baseUrl: `${repository}/edit/master/apps/docs/` },
       lastUpdated: true,
@@ -35,6 +42,7 @@ export default defineConfig({
         {
           label: 'User guide',
           items: [
+            'guide/organize',
             'guide/configure',
             'guide/maintenance',
             'guide/troubleshooting',

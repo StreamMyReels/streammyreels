@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StreamMyReels app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+body{margin:0}
+.dark{--bg:#12111c;--surface:#1d1b2a;--raised:#262438;--fg:#f2f1f7;--muted:#a3a2ba;--line:#322f47;--blue:#7c89ff;--pink:#f33777;--fill:#d81b5a;--ok:#5ada16;--glow:rgba(94,110,250,.17);--lane:#34314b}
+.light{--bg:#f5f5fc;--surface:#ffffff;--raised:#ececf7;--fg:#14131f;--muted:#5d5c74;--line:#dcdbea;--blue:#4553e6;--pink:#d81b5a;--fill:#d81b5a;--ok:#2b6a0b;--glow:rgba(94,110,250,.13);--lane:#d5d4e6}
+.smr{container-type:inline-size;background:var(--bg);color:var(--fg);font:400 15px/1.45 'IBM Plex Sans',sans-serif;position:relative;overflow:clip}
+.smr button,.smr input{font:inherit;color:inherit}.smr button{cursor:pointer}.smr :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.glow{position:absolute;width:900px;height:640px;right:-160px;top:-120px;background:radial-gradient(closest-side,var(--glow),transparent);animation:drift 16s ease-in-out infinite alternate;pointer-events:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;position:relative}
+.h{font:600 34px/1.1 'IBM Plex Sans Condensed',sans-serif;margin:0}.h2{font:600 22px/1.2 'IBM Plex Sans Condensed',sans-serif;margin:0}.mono{font:400 13px/1.5 'IBM Plex Mono',monospace;color:var(--muted)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:500!important;transition:transform .15s,background .2s}.btn:hover{background:var(--raised)}.btn:active{transform:scale(.96)}
+.smr .pri{background:var(--fill);border-color:var(--fill);color:#fff}.smr .pri:hover{filter:brightness(1.1);background:var(--fill)}
+.ico{width:44px;height:44px;border-radius:12px;border:1px solid transparent;background:none;display:grid;place-items:center;transition:transform .25s,background .2s}.ico:hover{background:var(--raised)}.ico:active{transform:rotate(30deg) scale(.9)}
+.tabs{display:grid;grid-template-columns:repeat(3,118px);position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px}.tab{min-height:44px;border:0;background:none;position:relative;font-weight:500!important}.pill{position:absolute;top:4px;bottom:4px;left:4px;width:118px;border-radius:10px;background:var(--raised);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.bottom{display:none}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .25s,border-color .25s;animation:rise .5s both cubic-bezier(.2,.9,.3,1)}.card:hover{transform:translateY(-4px);border-color:var(--blue)}
+.pic{display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;position:relative;overflow:hidden;background:var(--raised)}.pic svg.scene{width:100%;height:100%;display:block;transition:transform .5s}.card:hover .scene{transform:scale(1.05)}.reveal{animation:reveal .8s both cubic-bezier(.6,0,.2,1)}
+.play{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}.card:hover .play{transform:scale(1.14)}
+.len{position:absolute;right:8px;bottom:8px;background:#12111cd9;color:#fff;border-radius:6px;padding:1px 7px;font:500 12px/1.5 'IBM Plex Mono',monospace}
+.new{display:inline-block;background:var(--blue);color:var(--bg);border-radius:99px;padding:1px 9px;font-size:13px;font-weight:600;animation:pop .5s both cubic-bezier(.3,1.8,.5,1)}
+.row{display:flex;align-items:center;gap:14px;animation:rise .4s both}.two{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px}.folder{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;text-align:left;border:1px solid transparent;border-radius:12px;background:none;padding:0 14px;transition:background .2s}.folder:hover{background:var(--surface)}
+.spin{animation:smr-turn 1s linear infinite}.field{flex:1 1 240px;min-width:0;min-height:48px;border:0;background:none;padding:0 14px;outline:0}
+@keyframes drift{to{transform:translate(-140px,120px)}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}@keyframes reveal{from{clip-path:inset(0 100% 0 0)}}@keyframes pop{from{transform:scale(.4)}}@keyframes smr-turn{to{transform:rotate(360deg)}}
+@container (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:640px){.wrap{padding:0 16px}.grid{grid-template-columns:minmax(0,1fr)}.top{display:none!important}.bottom{display:block;position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px}.tabs{grid-template-columns:repeat(3,1fr)}.pill{width:calc((100% - 8px)/3)}.h{font-size:28px}.hide{display:none!important}}
+@media (prefers-reduced-motion:reduce){.smr *{animation:none!important;transition:none!important}}
+@keyframes smr-flow{from{stroke-dashoffset:106}to{stroke-dashoffset:0}}
+@keyframes smr-beat{50%{opacity:.45}}
+.smr-dash{animation:smr-flow linear infinite}.smr-beat{animation:smr-beat 1.6s ease-in-out infinite}.smr-turn{animation:smr-turn 9s linear infinite;transform-origin:160px 90px}
+.smr-bar{transition:stroke-dasharray .5s ease-out}
+@media (prefers-reduced-motion:reduce){.smr-dash,.smr-beat,.smr-turn{animation:none}.smr-bar{transition:none}}
+</style>
+</helmet>
+<div class="{{ theme }}"><div class="smr" style="min-height: {{ minH }}">
+<div class="glow"></div>
+<header style="border-bottom: 1px solid var(--line); position: relative"><div class="wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px">
+<div style="display: flex; align-items: center; gap: 11px; font: 600 21px 'IBM Plex Sans Condensed', sans-serif"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="var(--pink)"></circle><circle cx="15" cy="15" r="2.500" fill="var(--bg)"></circle><circle cx="15" cy="8" r="3.200" fill="var(--bg)"></circle><circle cx="15" cy="22" r="3.200" fill="var(--bg)"></circle><circle cx="8" cy="15" r="3.200" fill="var(--bg)"></circle><circle cx="22" cy="15" r="3.200" fill="var(--bg)"></circle><path d="M15 28h16" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"></path></svg>StreamMyReels</div>
+<div class="top"><nav aria-label="Main" class="tabs"><span class="pill" style="transform: {{ pill }}"></span><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" class="tab" onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="color: {{ t.c }}">{{ t.name }}</button></sc-for></nav></div>
+<button type="button" class="ico" onClick="{{ flip }}" aria-label="Switch between light and dark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ icon }}"></path></svg></button></div></header>
+<main class="wrap" style="padding-top: 34px; padding-bottom: 48px">
+<sc-if value="{{ videos }}" hint-placeholder-val="{{ true }}">
+<h1 class="h">Your videos</h1>
+<form onSubmit="{{ add }}" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px"><input class="field" value="{{ link }}" onChange="{{ type }}" aria-label="Link" placeholder="Paste a link to a video, playlist or channel"><button type="submit" class="btn pri" style="min-height: 48px">Download</button></form>
+<sc-if value="{{ found }}" hint-placeholder-val="{{ false }}"><section class="card" style="margin-top: 14px; padding: 20px; display: flex; flex-wrap: wrap; gap: 18px; align-items: center"><div style="flex: 1 1 300px"><h2 class="h2">Night Ferries of the North</h2><div class="mono" style="margin-top: 4px">Playlist by Slow Harbor, 24 videos</div></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn" onClick="{{ close }}">Choose videos</button><button type="button" class="btn" onClick="{{ close }}">Download all 24</button><button type="button" class="btn pri" onClick="{{ follow }}">Follow it</button></div><p style="margin: 0; flex: 1 1 100%; color: var(--muted)">Following downloads new videos by itself when they come out.</p></section></sc-if>
+<div style="height: 24px"></div><div class="grid"><sc-for list="{{ items }}" as="v" hint-placeholder-count="6"><article class="card" style="animation-delay: {{ v.delay }}">
+<sc-if value="{{ v.busy }}" hint-placeholder-val="{{ false }}"><div class="pic"><dc-import name="Stream" p="{{ v.p }}" kind="{{ kind }}" hint-size="100%,100%"></dc-import></div></sc-if>
+<sc-if value="{{ v.done }}" hint-placeholder-val="{{ true }}"><button type="button" class="pic reveal" aria-label="{{ v.playLabel }}"><svg class="scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="180" fill="{{ v.s.0 }}"></rect><circle cx="{{ v.s.4 }}" cy="{{ v.s.5 }}" r="{{ v.s.6 }}" fill="{{ v.s.1 }}"></circle><path d="{{ v.s.7 }}" fill="{{ v.s.2 }}"></path><path d="{{ v.s.8 }}" fill="{{ v.s.3 }}"></path></svg><span class="play"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7Z"></path></svg></span><span class="len">{{ v.len }}</span></button></sc-if>
+<div style="padding: 12px 16px 16px"><div style="font-weight: 600; font-size: 16px; line-height: 1.3">{{ v.title }}</div><div class="mono" style="margin-top: 5px">{{ v.note }}</div></div></article></sc-for></div>
+</sc-if>
+<sc-if value="{{ following }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px"><div><h1 class="h">Following</h1><div class="mono" style="margin-top: 6px">{{ checked }}</div></div><button type="button" class="btn" onClick="{{ check }}" style="display: flex; align-items: center; gap: 9px"><svg class="{{ spin }}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.400-5.700M20 3v4h-4"></path></svg>Check now</button></div>
+<h2 class="h2" style="margin: 28px 0 14px">Channels</h2>
+<div class="grid"><sc-for list="{{ channels }}" as="c" hint-placeholder-count="3"><article class="card" style="padding: 18px; animation-delay: {{ c.delay }}"><div style="display: flex; align-items: center; gap: 14px"><span style="flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: {{ c.bg }}; color: #12111c; font: 600 22px 'IBM Plex Sans Condensed', sans-serif">{{ c.letter }}</span><div style="min-width: 0; flex: 1"><div style="font-weight: 600; font-size: 16px">{{ c.name }}</div><div class="mono">{{ c.note }}</div></div><sc-if value="{{ c.fresh }}" hint-placeholder-val="{{ true }}"><span class="new">{{ c.fresh }} new</span></sc-if></div><div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px"><span style="color: var(--muted)">{{ c.keep }}</span><button type="button" class="btn" onClick="{{ c.toggle }}" aria-pressed="{{ c.on }}">{{ c.label }}</button></div></article></sc-for></div>
+<h2 class="h2" style="margin: 32px 0 14px">Playlists</h2>
+<div class="grid"><sc-for list="{{ playlists }}" as="v" hint-placeholder-count="3"><article class="card" style="animation-delay: {{ v.delay }}"><div class="pic"><svg class="scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="180" fill="{{ v.s.0 }}"></rect><circle cx="{{ v.s.4 }}" cy="{{ v.s.5 }}" r="{{ v.s.6 }}" fill="{{ v.s.1 }}"></circle><path d="{{ v.s.7 }}" fill="{{ v.s.2 }}"></path><path d="{{ v.s.8 }}" fill="{{ v.s.3 }}"></path></svg><span class="len">{{ v.count }}</span></div><div style="padding: 12px 16px 16px"><div style="font-weight: 600; font-size: 16px">{{ v.title }}</div><div class="mono" style="margin: 5px 0 11px">{{ v.note }}</div><div style="height: 5px; border-radius: 9px; background: var(--lane); overflow: hidden"><div style="height: 100%; border-radius: 9px; background: var(--pink); width: {{ v.bar }}"></div></div></div></article></sc-for></div>
+</sc-if>
+<sc-if value="{{ lists }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 24px"><h1 class="h">Your lists</h1><button type="button" class="btn pri" onClick="{{ newList }}">New list</button></div>
+<div class="two"><div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{ folders }}" as="f" hint-placeholder-count="4"><button type="button" class="folder" onClick="{{ f.open }}" aria-pressed="{{ f.on }}" style="{{ f.look }}"><span style="font-weight: 500">{{ f.name }}</span><span class="mono">{{ f.n }}</span></button></sc-for></div>
+<section style="min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px"><h2 class="h2">{{ listName }}</h2><button type="button" class="btn">Play all</button></div>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 48px 20px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted)">Nothing here yet. Drag videos onto the list, or use “Add to list” on a video.</p></sc-if>
+<sc-for list="{{ rows }}" as="v" hint-placeholder-count="4"><div class="row" style="padding: 10px 0; border-bottom: 1px solid var(--line); animation-delay: {{ v.delay }}"><svg class="hide" width="16" height="22" viewBox="0 0 16 22" fill="var(--muted)" aria-hidden="true" style="cursor: grab; flex: none"><circle cx="4" cy="4" r="2"></circle><circle cx="12" cy="4" r="2"></circle><circle cx="4" cy="11" r="2"></circle><circle cx="12" cy="11" r="2"></circle><circle cx="4" cy="18" r="2"></circle><circle cx="12" cy="18" r="2"></circle></svg><div class="pic" style="width: 120px; flex: none; border-radius: 10px"><svg class="scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="180" fill="{{ v.s.0 }}"></rect><circle cx="{{ v.s.4 }}" cy="{{ v.s.5 }}" r="{{ v.s.6 }}" fill="{{ v.s.1 }}"></circle><path d="{{ v.s.7 }}" fill="{{ v.s.2 }}"></path><path d="{{ v.s.8 }}" fill="{{ v.s.3 }}"></path></svg></div><div style="flex: 1; min-width: 0"><div style="font-weight: 600">{{ v.title }}</div><div class="mono">{{ v.sub }}</div></div><button type="button" class="ico" onClick="{{ v.up }}" aria-label="{{ v.upLabel }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div></sc-for></section></div>
+</sc-if>
+</main>
+<div class="bottom"><nav aria-label="Main" class="tabs"><span class="pill" style="transform: {{ pill }}"></span><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" class="tab" onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="color: {{ t.c }}">{{ t.name }}</button></sc-for></nav></div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark": {"editor": "boolean", "default": true}, "kind": {"editor": "enum", "options": ["a", "b", "c"], "default": "a"}, "view": {"editor": "enum", "options": ["videos", "following", "lists"], "default": "videos"}, "$preview": {"width": 1280, "height": 900}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const S = { sea: ['#1f3a5f','#ffd9a0','#2f6690','#16425b',236,62,26,'M0 112 C60 98 110 124 170 110 S270 98 320 114 V180 H0Z','M0 142 C70 128 130 154 200 138 S290 132 320 142 V180 H0Z'],
+hill: ['#f2c6a0','#fff3d6','#b5543c','#6d2e46',84,58,24,'M0 130 L70 72 L130 118 L206 52 L320 128 V180 H0Z','M0 156 L90 116 L176 150 L258 112 L320 142 V180 H0Z'],
+city: ['#2b2350','#f7a1c4','#4a3f86','#171230',160,74,38,'M0 112h34V82h40v30h30V62h36v50h44V74h38v38h32V92h36v20h30v68H0Z','M0 140h54v-20h46v20h62v-28h44v28h60v-16h54v56H0Z'],
+leaf: ['#cfe8d5','#ffffff','#4f9d69','#1f5c46',248,50,20,'M0 120 C50 62 96 62 130 120 C160 78 220 70 252 120 C276 98 300 96 320 110 V180 H0Z','M0 152 C80 120 150 168 220 142 S300 140 320 150 V180 H0Z'],
+desk: ['#dfe3fb','#7c89ff','#aab3f5','#3a4199',86,92,30,'M150 58h120v76H150Z','M0 134h320v46H0Z'],
+fire: ['#231a2e','#ff8a4c','#5a2740','#120d1a',160,104,34,'M0 134 L86 60 L150 134 Z M180 134 L250 46 L320 120 V134Z','M0 132h320v48H0Z'] };
+this.S = S;
+const v = (id, title, by, len, s) => ({ id, title, by, len, s: S[s], p: 100 });
+this.base = [ { ...v(1,'Crossing the Baltic by night','Slow Harbor','24:08','sea'), p: 37 }, { ...v(2,'Building a desk from one plank','Plain Bench','18:42','desk'), p: 8 }, v(3,'Five days on the ridge trail','Far Footpath','41:15','hill'), v(4,'Why this city never gets dark','Corner Windows','12:30','city'), v(5,'A forest garden in its third year','Quiet Acre','27:54','leaf'), v(6,'Cooking bread over a camp fire','Far Footpath','15:21','fire') ];
+this.state = { dark: props.dark ?? true, view: props.view ?? 'videos', link: props.link ?? '', found: !!props.link, items: this.base, off: {}, checking: false, list: 'Watch tonight', extra: [], order: { 'Watch tonight': [4,3,6], 'Cooking': [6], 'Travel': [1,3], 'Workshop': [2,5] } };
+}
+componentDidMount() {
+this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+this.timer = setInterval(() => {
+if (this.mq.matches || this.state.view !== 'videos') return;
+this.setState((s) => ({ items: s.items.map((x) => x.p < 100 ? { ...x, p: Math.min(100, x.p + 1 + (x.id % 2)) } : x.hold > 6 ? { ...x, p: 0, hold: 0 } : x.id === 2 ? { ...x, hold: (x.hold ?? 0) + 1 } : x) }));
+}, 600);
+}
+componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.wait); }
+renderVals() {
+const s = this.state, set = (x) => this.setState(x), ids = ['videos','following','lists'];
+const deco = (v, i) => ({ ...v, delay: i * 70 + 'ms', busy: v.p < 100, done: v.p >= 100, playLabel: 'Play ' + v.title, note: v.p < 100 ? `${(v.p * 9.2).toFixed(0)} of 920 MB, ${Math.max(1, Math.ceil((100 - v.p) / 25))} min left` : v.by, sub: v.by + ', ' + v.len });
+const tabs = ids.map((id, i) => ({ name: ['Videos','Following','Lists'][i], go: () => set({ view: id }), cur: s.view === id ? 'page' : undefined, c: s.view === id ? 'var(--fg)' : 'var(--muted)' }));
+const order = s.order[s.list] ?? [];
+const byId = (id) => s.items.find((x) => x.id === id);
+return { theme: s.dark ? 'dark' : 'light', minH: this.props.minH ?? '100vh', kind: this.props.kind ?? 'a', flip: () => set({ dark: !s.dark }),
+icon: s.dark ? 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' : 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z',
+tabs, pill: `translateX(${ids.indexOf(s.view) * 100}%)`, videos: s.view === 'videos', following: s.view === 'following', lists: s.view === 'lists',
+link: s.link, type: (e) => set({ link: e.target.value }), found: s.found, close: () => set({ found: false, link: '' }), follow: () => set({ found: false, link: '', view: 'following' }),
+add: (e) => { e.preventDefault(); if (/list|channel|@/.test(s.link)) return set({ found: true }); const n = Date.now(); set({ link: '', items: [{ id: n, title: s.link || 'A new video', by: 'New link', len: '10:00', s: this.S.city, p: 0 }, ...s.items] }); },
+items: s.items.map(deco),
+checked: s.checking ? 'Looking for new videos…' : 'Checked 12 minutes ago, every hour', spin: s.checking ? 'spin' : '', check: () => { set({ checking: true }); this.wait = setTimeout(() => set({ checking: false }), 2200); },
+channels: [['Slow Harbor','42 saved',2,'#8fc7ff','Keeps all'],['Far Footpath','18 saved',1,'#ffb59a','Keeps newest 20'],['Quiet Acre','9 saved',0,'#a6dcae','Keeps newest 10']].map(([name, note, fresh, bg, keep], i) => ({ name, note, bg, keep, fresh: s.off[name] ? 0 : fresh, letter: name[0], delay: i * 70 + 'ms', on: !s.off[name], label: s.off[name] ? 'Follow' : 'Following', toggle: () => set({ off: { ...s.off, [name]: !s.off[name] } }) })),
+playlists: [['Night Ferries of the North','15 of 24 downloaded','24 videos','62%','sea'],['Hand Tools Only','11 of 11 downloaded','11 videos','100%','desk'],['City Walks After Rain','6 of 30 downloaded','30 videos','20%','city']].map(([title, note, count, bar, k], i) => ({ title, note, count, bar, s: this.S[k], delay: 200 + i * 70 + 'ms' })),
+folders: Object.keys(s.order).map((name) => ({ name, n: s.order[name].length, on: name === s.list, open: () => set({ list: name }), look: name === s.list ? { background: 'var(--raised)', borderColor: 'var(--line)' } : {} })),
+newList: () => { const name = 'New list ' + (Object.keys(s.order).length - 3); set({ order: { ...s.order, [name]: [] }, list: name }); },
+listName: s.list, none: order.length === 0,
+rows: order.map((id, i) => ({ ...deco(byId(id), i), upLabel: 'Move up ' + byId(id).title, up: () => { if (!i) return; const o = [...order]; [o[i-1], o[i]] = [o[i], o[i-1]]; set({ order: { ...s.order, [s.list]: o } }); } })) };
+}
+}
+</script>
+</body>
+</html>

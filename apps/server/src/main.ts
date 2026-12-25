@@ -6,19 +6,32 @@ import { createApp } from './api/index.ts';
 import { loadConfig } from './config.ts';
 import {
   FfmpegThumbnailer,
+  FfmpegVideoChecker,
+  NameFinder,
+  SourceChecker,
   Worker,
   YtDlpDownloader,
+  YtDlpLinkReader,
 } from './download/index.ts';
 import { log } from './log.ts';
 import { PrometheusMetrics, serveMetrics } from './metrics/index.ts';
+import { UserSettings } from './settings/index.ts';
 import { LocalStorage } from './storage/index.ts';
+import { Follower } from './subscriptions/index.ts';
 
 const config = loadConfig(process.env);
 const dataDir = resolve(config.DATA_DIR);
 await mkdir(dataDir, { recursive: true });
 
-const { store, close } = await openSqlite(join(dataDir, 'streammyreels.db'));
+const database = await openSqlite(join(dataDir, 'streammyreels.db'));
+const { store } = database;
 const storage = new LocalStorage(join(dataDir, 'videos'));
+const links = new YtDlpLinkReader(config.YT_DLP_PATH);
+const userSettings = new UserSettings(database.settings, {
+  activeDownloads: config.MAX_CONCURRENT_DOWNLOADS,
+  view: 'cards',
+  checkEveryMinutes: config.CHECK_EVERY_MINUTES,
+});
 const stop = new AbortController();
 const metrics = config.METRICS_PORT
   ? new PrometheusMetrics(store, dataDir)
@@ -35,8 +48,10 @@ const server =
         {
           fetch: createApp({
             ...config,
-            store,
+            ...database,
             storage,
+            links,
+            userSettings,
             metrics,
           }).fetch,
           port: config.PORT,
@@ -47,16 +62,33 @@ const server =
 const worker =
   config.ROLE === 'api'
     ? undefined
-    : new Worker({
-        store,
-        storage,
-        downloader: new YtDlpDownloader(config.YT_DLP_PATH),
-        thumbnailer: new FfmpegThumbnailer(),
-        tempDir: join(dataDir, 'tmp'),
-        concurrency: config.MAX_CONCURRENT_DOWNLOADS,
-        signal: stop.signal,
-        metrics,
-      }).run();
+    : Promise.all([
+        new Follower({
+          ...database,
+          storage,
+          links,
+          userSettings,
+          signal: stop.signal,
+        }).run(),
+        new NameFinder(store, links, stop.signal).run(),
+        new SourceChecker({
+          ...database,
+          links,
+          checkEveryMs: config.RECHECK_HOURS * 3_600_000,
+          signal: stop.signal,
+        }).run(),
+        new Worker({
+          store,
+          storage,
+          downloader: new YtDlpDownloader(config.YT_DLP_PATH),
+          checker: new FfmpegVideoChecker(),
+          thumbnailer: new FfmpegThumbnailer(),
+          tempDir: join(dataDir, 'tmp'),
+          userSettings,
+          signal: stop.signal,
+          metrics,
+        }).run(),
+      ]);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
@@ -64,7 +96,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     server?.close();
     metricsServer?.close();
     await worker;
-    close();
+    database.close();
     // Open video streams would otherwise keep the process alive.
     process.exit(0);
   });

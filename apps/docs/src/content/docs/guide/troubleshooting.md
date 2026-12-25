@@ -10,6 +10,12 @@ The list shows the reason yt-dlp gave. Video sites change often, so first get th
 
 Videos that need you to be signed in are not supported yet.
 
+## "The download is not complete" or "damaged"
+
+After each download, the app checks that the file has a picture or sound, is as long as the site
+says, and plays at its start, middle and end. A file that fails is deleted. Remove the download and
+add the link again.
+
 ## A video is ready but does not play
 
 Some sites only offer formats your browser cannot play. Try another browser.

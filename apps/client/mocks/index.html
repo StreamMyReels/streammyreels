@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><body style="margin:0"><script type=module>
+window.DCLogic=class{constructor(p){this.props=p}setState(u){Object.assign(this.state,typeof u==='function'?u(this.state):u);this.draw()}};
+const cache={};const load=async n=>cache[n]??=await fetch(n+'.dc.html').then(r=>r.text());
+const get=(s,p)=>{p=p.trim();if(p==='true')return true;if(p==='false')return false;return p.split('.').reduce((o,k)=>o?.[k],s)};
+const val=(s,t)=>{const m=/^\{\{([^}]*)\}\}$/.exec(t.trim());return m?get(s,m[1]):t.replace(/\{\{([^}]*)\}\}/g,(_,p)=>get(s,p)??'')};
+async function walk(n,s,out){
+ if(n.nodeType===3){out.append(String(val(s,n.data)??''));return}
+ if(n.nodeType!==1)return; const t=n.localName;
+ if(t==='helmet'){for(const c of n.children)document.head.append(c.cloneNode(true));return}
+ if(t==='sc-if'){if(val(s,n.getAttribute('value')))for(const c of n.childNodes)await walk(c,s,out);return}
+ if(t==='sc-for'){for(const it of val(s,n.getAttribute('list'))??[])for(const c of n.childNodes)await walk(c,{...s,[n.getAttribute('as')]:it},out);return}
+ if(t==='dc-import'){const p={};for(const a of n.attributes)if(!a.name.startsWith('hint')&&a.name!=='name')p[a.name.replace(/-(.)/g,(_,c)=>c.toUpperCase())]=val(s,a.value);const d=document.createElement('div');d.style.display='contents';out.append(d);await mount(n.getAttribute('name'),p,d);return}
+ const e=n.cloneNode(false);for(const a of [...e.attributes]){const v=val(s,a.value);
+  if(a.name.startsWith('on')){e.removeAttribute(a.name);const ev=a.name==='onchange'?'input':a.name.slice(2);e.addEventListener(ev,v)}
+  else if(typeof v==='object'&&v){e.removeAttribute(a.name);Object.assign(e.style,v)}else if(v===undefined)e.removeAttribute(a.name);else e.setAttribute(a.name,v)}
+ for(const c of n.childNodes)await walk(c,s,e);out.append(e)}
+async function mount(name,props,el){const d=new DOMParser().parseFromString(await load(name),'text/html');
+ const C=new Function(d.querySelector('script[data-dc-script]').textContent+';return Component')();const c=new C(props);
+ let busy=false;c.draw=async()=>{if(busy)return;busy=true;const f=document.createDocumentFragment();const root=d.querySelector('x-dc');for(const k of root.childNodes)if(!(c.seen&&k.localName==='helmet'))await walk(k,c.renderVals(),f);c.seen=true;el.replaceChildren(f);busy=false};await c.draw();window.main??=c}
+mount(location.hash.slice(1)||'Main',{},document.body).catch(e=>document.body.textContent=e.stack)
+</script>

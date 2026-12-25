@@ -1,9 +1,8 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import type { DownloadProgress } from '@streammyreels/db';
 import type { Downloaded } from './downloaded.ts';
 import type { Downloader } from './downloader.ts';
-
-const run = promisify(execFile);
+import { runYtDlp } from './run-yt-dlp.ts';
+import { YtDlpProgress } from './yt-dlp-progress.ts';
 
 export class YtDlpDownloader implements Downloader {
   readonly #program: string;
@@ -16,14 +15,13 @@ export class YtDlpDownloader implements Downloader {
     url: string,
     folder: string,
     signal: AbortSignal,
+    onProgress: (progress: DownloadProgress) => void,
   ): Promise<Downloaded> {
     const args = [
-      '--ignore-config',
       '--no-playlist',
-      '--no-progress',
       '--no-simulate',
-      '--js-runtimes',
-      'node',
+      // Otherwise it leaves out missing pieces without a word.
+      '--abort-on-unavailable-fragments',
       // Formats every browser and phone can play, if there are any.
       '--format-sort',
       'vcodec:h264,res,acodec:aac',
@@ -33,23 +31,19 @@ export class YtDlpDownloader implements Downloader {
       'video.%(ext)s',
       '--paths',
       folder,
+      ...YtDlpProgress.args,
       '--print',
-      'after_move:%(.{title,filepath})j',
-      '--',
-      url,
+      'after_move:DONE %(.{title,filepath})j',
     ];
-    try {
-      const { stdout } = await run(this.#program, args, {
-        signal,
-        maxBuffer: 16 * 1024 * 1024,
-      });
-      const last = stdout.trim().split('\n').at(-1) ?? '';
-      const { title, filepath } = JSON.parse(last);
-      return { title: String(title), file: String(filepath) };
-    } catch (error) {
-      const { stderr } = error as { stderr?: string };
-      const reason = stderr?.split('\n').findLast((l) => l.startsWith('ERROR'));
-      throw new Error(reason ?? (error as Error).message, { cause: error });
-    }
+    const progress = new YtDlpProgress();
+    let done = '';
+    await runYtDlp(this.#program, args, url, signal, (line) => {
+      if (line.startsWith('DONE ')) done = line.slice(5);
+      const news = progress.read(line);
+      if (news) onProgress(news);
+    });
+    if (!done) throw new Error('There is no video behind this link');
+    const { title, filepath } = JSON.parse(done);
+    return { title: String(title), file: String(filepath) };
   }
 }

@@ -3,11 +3,23 @@ title: API
 description: Add, list, play and remove downloads from your own programs.
 ---
 
-import { createDownloadSchema, downloadSchema } from '@streammyreels/shared';
+import {
+  createLookupSchema,
+  createDownloadSchema,
+  createListSchema,
+  createSubscriptionSchema,
+  downloadSchema,
+  lookupSchema,
+  settingsSchema,
+  subscriptionSchema,
+  updateListSchema,
+  updateSubscriptionSchema,
+  videoListSchema,
+} from '@streammyreels/shared';
 import SchemaTable from '../../../components/SchemaTable.astro';
 
 The web page uses this API, and so can your own scripts. It is at `http://localhost:9000/api` and
-may still change between versions. There is no login yet.
+may still change between versions. There is no login.
 
 ## Add a download
 
@@ -43,11 +55,74 @@ any point. Answers `404` until the download is done.
 
 Answers with a JPEG picture, or `404` if there is none, as for a sound file.
 
+## Mark a download as watched
+
+`PUT /api/downloads/{id}/watched`
+
+Answers `204`, or `404` if there is no such download.
+
 ## Remove a download
 
 `DELETE /api/downloads/{id}`
 
-Removes the download and its video. Answers `204`, or `404` if there is no such download.
+Deletes the video and stops the download if it is running. Answers `204`. A video of a channel or
+playlist stays in the list with the status `ignored`.
+
+## Download an ignored video
+
+`PUT /api/downloads/{id}/queued`
+
+Takes `{}` and answers `204`, or `404` if there is no such ignored video.
+
+## Look up a link
+
+`POST /api/lookups`
+
+<SchemaTable schema={createLookupSchema} />
+
+Tells what a link leads to, without downloading it. This can take some seconds. Answers `422` with
+the reason if the link cannot be read.
+
+<SchemaTable schema={lookupSchema} />
+
+## Add a channel or playlist
+
+`POST /api/subscriptions`
+
+<SchemaTable schema={createSubscriptionSchema} />
+
+Answers `201` with the [subscription](#the-subscription-object), or `409` if you follow it already.
+Without `chosen`, the first check starts right away. With it, the videos are added to those that are
+there already.
+
+- `GET /api/subscriptions` answers with all of them, by title.
+- `POST /api/subscriptions/check` with `{}` looks for new videos now, and answers `202`.
+- `DELETE /api/subscriptions/{id}` deletes it with all its videos and their versions. Answers `204`.
+- `PATCH /api/subscriptions/{id}` answers `204` and takes one or more of:
+
+<SchemaTable schema={updateSubscriptionSchema} />
+
+## Make a list
+
+`POST /api/lists`
+
+<SchemaTable schema={createListSchema} />
+
+Answers `201` with the new [list](#the-list-object).
+
+- `GET /api/lists` answers with all of them, oldest first.
+- `DELETE /api/lists/{id}` removes the list, and keeps its videos. Answers `204`.
+- `PATCH /api/lists/{id}` answers `204` and takes one or both of:
+
+<SchemaTable schema={updateListSchema} />
+
+## Change the settings
+
+- `GET /api/settings` answers with all of them:
+
+<SchemaTable schema={settingsSchema} />
+
+- `PATCH /api/settings` takes those you want to change, and answers with all of them.
 
 ## Check that the server runs
 
@@ -58,6 +133,14 @@ Answers `{"status": "ok"}`.
 ## The download object
 
 <SchemaTable schema={downloadSchema} />
+
+## The subscription object
+
+<SchemaTable schema={subscriptionSchema} />
+
+## The list object
+
+<SchemaTable schema={videoListSchema} />
 
 ## Errors
 

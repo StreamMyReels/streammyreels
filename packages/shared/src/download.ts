@@ -8,8 +8,41 @@ export const downloadSchema = z.object({
   title: z
     .string()
     .nullable()
-    .describe('Title of the video, known once it is downloaded.'),
-  status: z.enum(downloadStatuses).describe('How far the download is.'),
+    .describe('Title of the video, known once its download starts.'),
+  status: z
+    .enum(downloadStatuses)
+    .describe(
+      'How far the download is. An ignored video is only listed, until you choose to download it.',
+    ),
+  progress: z.int().describe('Downloaded part in percent, from 0 to 100.'),
+  totalBytes: z
+    .number()
+    .nullable()
+    .describe('Size of the download in bytes, if known.'),
+  secondsLeft: z
+    .int()
+    .nullable()
+    .describe('Estimated time left while downloading, if known.'),
+  channel: z.string().nullable().describe('Who published the video.'),
+  duration: z.int().nullable().describe('Length of the video in seconds.'),
+  subscriptionId: z
+    .uuid()
+    .nullable()
+    .describe(
+      'The channel or playlist it belongs to. null for a single video.',
+    ),
+  watchedAt: z.iso
+    .datetime()
+    .nullable()
+    .describe('When it was last played, in UTC.'),
+  version: z
+    .int()
+    .nullable()
+    .describe('Number of an old version, from 1. Null for the latest version.'),
+  goneAt: z.iso
+    .datetime()
+    .nullable()
+    .describe('When the source was found to have deleted the video, in UTC.'),
   error: z.string().nullable().describe('Why it failed, if it did.'),
   createdAt: z.iso.datetime().describe('When the link was added, in UTC.'),
 });

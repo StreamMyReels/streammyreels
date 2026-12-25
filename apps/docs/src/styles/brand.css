@@ -1,15 +1,98 @@
-/* The same colors as apps/client/src/theme.tsx. */
-:root:not([data-theme="light"]) {
-  --sl-color-accent-low: #3a2c05;
-  --sl-color-accent: #b37f00;
-  --sl-color-accent-high: #ffd166;
-  --sl-color-black: #0b1120;
-  --sl-color-gray-6: #141d33;
-  --sl-color-gray-5: #26314d;
+/* The same look as the app: colors from apps/client/src/theme/palettes.ts. */
+:root {
+  --sl-font: "IBM Plex Sans";
+  --sl-font-mono: "IBM Plex Mono";
+  --smr-font-heading: "IBM Plex Sans Condensed", var(--sl-font), sans-serif;
+  --smr-fill: #d81b5a;
 }
+
+:root:not([data-theme="light"]) {
+  --sl-color-accent-low: #3a1428;
+  --sl-color-accent: #d81b5a;
+  --sl-color-accent-high: #ff7aa6;
+  --sl-color-white: #f2f1f7;
+  --sl-color-gray-1: #e3e2ec;
+  --sl-color-gray-2: #c5c4d6;
+  --sl-color-gray-3: #a3a2ba;
+  --sl-color-gray-4: #6f6c8c;
+  --sl-color-gray-5: #322f47;
+  --sl-color-gray-6: #1d1b2a;
+  --sl-color-black: #12111c;
+  --smr-glow: rgb(124 137 255 / 0.16);
+  --smr-blue: #7c89ff;
+}
+
 :root[data-theme="light"] {
-  --sl-color-accent-low: #dfe4f0;
-  --sl-color-accent: #24407a;
-  --sl-color-accent-high: #14213d;
-  --sl-color-white: #14213d;
+  --sl-color-accent-low: #fbdbe6;
+  --sl-color-accent: #d81b5a;
+  --sl-color-accent-high: #8a0e38;
+  --sl-color-white: #14131f;
+  --sl-color-gray-1: #262438;
+  --sl-color-gray-2: #3d3b52;
+  --sl-color-gray-3: #5d5c74;
+  --sl-color-gray-4: #8886a0;
+  --sl-color-gray-5: #c9c8dc;
+  --sl-color-gray-6: #ececf7;
+  --sl-color-gray-7: #f5f5fc;
+  --sl-color-black: #ffffff;
+  --sl-color-bg: #f5f5fc;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #ffffff;
+  --smr-glow: rgb(94 110 250 / 0.13);
+  --smr-blue: #4553e6;
+}
+
+body {
+  background-image: radial-gradient(
+    45rem 32rem at 85% 4rem,
+    var(--smr-glow),
+    transparent
+  );
+  background-repeat: no-repeat;
+}
+
+h1,
+h2,
+h3,
+h4,
+.site-title {
+  font-family: var(--smr-font-heading);
+  font-weight: 600;
+}
+
+.sl-link-button.primary {
+  background: var(--smr-fill);
+  border-color: var(--smr-fill);
+  color: #ffffff;
+}
+
+.card {
+  border-radius: 1rem;
+}
+
+.sl-link-button,
+.sl-link-card,
+.card {
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+}
+
+.sl-link-card:hover,
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--smr-blue);
+}
+
+.sl-link-button:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-link-button,
+  .sl-link-card,
+  .card {
+    transition: none;
+    transform: none !important;
+  }
 }

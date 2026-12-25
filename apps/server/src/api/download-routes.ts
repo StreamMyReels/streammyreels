@@ -1,11 +1,12 @@
 import { createDownloadSchema } from '@streammyreels/shared';
 import { Hono } from 'hono';
-import { thumbnailKey } from '../storage/index.ts';
+import { removeVideo } from '../storage/index.ts';
 import type { AppOptions } from './app-options.ts';
 import { OWNER } from './owner.ts';
+import { readJson } from './read-json.ts';
 import { toDownload } from './to-download.ts';
 
-/** Lists, adds and removes downloads. */
+/** Lists and removes downloads, and adds single videos. */
 export function downloadRoutes({
   store,
   storage,
@@ -15,25 +16,38 @@ export function downloadRoutes({
   app.get('/', async (c) => c.json((await store.list(OWNER)).map(toDownload)));
 
   app.post('/', async (c) => {
-    // Browsers ask before sending JSON to another site, so this also stops
-    // other web pages from adding downloads.
-    if (!c.req.header('content-type')?.startsWith('application/json')) {
-      return c.json({ error: 'Send JSON' }, 415);
-    }
-    const body = createDownloadSchema.safeParse(
-      await c.req.json().catch(() => null),
+    const { url } = await readJson(
+      c,
+      createDownloadSchema,
+      'Enter a valid link',
     );
-    if (!body.success) return c.json({ error: 'Enter a valid link' }, 400);
-    return c.json(toDownload(await store.add(OWNER, body.data.url)), 201);
+    return c.json(toDownload(await store.add(OWNER, url)), 201);
   });
 
+  app.put('/:id/watched', async (c) =>
+    (await store.markWatched(OWNER, c.req.param('id')))
+      ? c.body(null, 204)
+      : c.json({ error: 'Not found' }, 404),
+  );
+
+  app.put('/:id/queued', async (c) =>
+    (await store.queueIgnored(OWNER, [c.req.param('id')]))
+      ? c.body(null, 204)
+      : c.json({ error: 'Not found' }, 404),
+  );
+
   app.delete('/:id', async (c) => {
-    const row = await store.remove(OWNER, c.req.param('id'));
+    const row = await store.get(OWNER, c.req.param('id'));
     if (!row) return c.json({ error: 'Not found' }, 404);
-    if (row.storageKey) {
-      await storage.remove(row.storageKey);
-      await storage.remove(thumbnailKey(row.storageKey));
-    }
+    // A channel or playlist goes on listing what it has. An old version, or a
+    // new one that is not there yet, is not what it lists.
+    const listed =
+      row.subscriptionId &&
+      row.version === null &&
+      (row.status === 'done' || !row.replacesId);
+    if (listed) await store.ignore(OWNER, row.id);
+    else await store.remove(OWNER, row.id);
+    if (row.storageKey) await removeVideo(storage, row.storageKey);
     return c.body(null, 204);
   });
 
