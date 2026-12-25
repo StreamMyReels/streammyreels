@@ -37,12 +37,16 @@ export class YtDlpTranscriptReader implements TranscriptReader {
       '--output',
       'transcript.%(ext)s',
     ];
-    await runYtDlp(this.#program, args, url, signal, () => {});
+    // One track that the site refuses must not lose the others.
+    const failure = await runYtDlp(this.#program, args, url, signal, () => {})
+      .then(() => undefined)
+      .catch((error: unknown) => error);
     const files = (await readdir(folder)).filter(
       (name) => name.startsWith('transcript.') && name.endsWith('.vtt'),
     );
     const file =
       files.find((name) => name === `transcript.${wanted}.vtt`) ?? files[0];
+    if (!file && failure) throw failure;
     return file ? parseVtt(await readFile(join(folder, file), 'utf8')) : [];
   }
 }

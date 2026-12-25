@@ -43,10 +43,10 @@ export function downloadRoutes({
         row.version === null &&
         (row.status === 'done' || !row.replacesId);
       const removed = listed
-        ? (await ignored.add(row)) && row
-        : await store.remove(OWNER, row.id);
+        ? await ignored.add(row)
+        : [(await store.remove(OWNER, row.id))?.storageKey];
       if (!removed) continue;
-      if (removed.storageKey) await removeVideo(storage, removed.storageKey);
+      for (const key of removed) if (key) await removeVideo(storage, key);
       return c.body(null, 204);
     }
     return c.json({ error: 'Not found' }, 404);

@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
-import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { copyFile, mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { Storage } from './storage.ts';
 
@@ -39,6 +39,16 @@ export class LocalStorage implements Storage {
 
   async remove(key: string): Promise<void> {
     await rm(this.#path(key), { force: true });
+  }
+
+  async removeAll(prefix: string): Promise<void> {
+    const folder = dirname(prefix);
+    const names = await readdir(this.#path(folder)).catch(() => []);
+    for (const name of names) {
+      if (name.startsWith(basename(prefix))) {
+        await this.remove(join(folder, name));
+      }
+    }
   }
 
   #path(key: string): string {

@@ -45,7 +45,7 @@ export function useResume(
     // Before the video is loaded, the time is 0 on some devices.
     if (currentTime === 0) return;
     const now = Math.floor(currentTime);
-    const { duration } = item;
+    const duration = item.duration ?? (player.duration || null);
     // The last seconds are often only credits: begin again next time.
     const over =
       duration !== null && now >= duration - Math.min(10, duration / 10);

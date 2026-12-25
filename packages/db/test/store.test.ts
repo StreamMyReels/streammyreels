@@ -174,8 +174,8 @@ for (const [name, open] of Object.entries(databases)) {
       await store.addMany('a', videos, row.id);
       const first = await store.claim('a');
       assert.ok(first);
-      assert.equal(await ignored.add(first), true);
-      assert.equal(await ignored.add(first), false);
+      assert.deepEqual(await ignored.add(first), []);
+      assert.equal(await ignored.add(first), undefined);
       assert.equal(await ignored.queue('a', [first.id]), true);
       const done = { status: 'done', title: 'T', storageKey: 'k' } as const;
       assert.equal(await store.finish(first.id, done, first.attempt), false);
@@ -191,16 +191,20 @@ for (const [name, open] of Object.entries(databases)) {
 
   test(
     `${name}: removing a video also stops its next version`,
-    withStore(async (store, { ignored, versions }) => {
+    withStore(async (store, { ignored, versions, watching, transcripts }) => {
       const { id } = await store.add('a', 'https://e.com/1');
       await store.finish(id, { status: 'done', title: 'T', storageKey: 'k' });
       const old = await store.get('a', id);
       assert.ok(old);
       await versions.addVersion(old);
       assert.equal((await store.list('a')).length, 2);
-      assert.equal(await ignored.add(old), true);
+      assert.deepEqual(await ignored.add(old), ['k']);
       await versions.addVersion(old);
       assert.equal((await store.list('a')).length, 1);
+      // Nor does what the player and the worker still send bring anything back.
+      assert.equal(await watching.savePosition('a', id, 9), false);
+      await transcripts.save(old, [{ start: 0, text: 'late' }]);
+      assert.equal(await transcripts.get('a', id), undefined);
     }),
   );
 

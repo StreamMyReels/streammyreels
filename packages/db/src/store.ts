@@ -41,6 +41,6 @@ export interface Store {
   ): Promise<boolean>;
   /** Counts the downloads of all owners. Leaves out a status without any. */
   countByStatus(): Promise<Partial<Record<DownloadRow['status'], number>>>;
-  /** Queues downloads that a stopped worker left unfinished. */
-  requeueRunning(): Promise<void>;
+  /** Queues downloads that a stopped worker left unfinished. Returns these. */
+  requeueRunning(): Promise<DownloadRow[]>;
 }

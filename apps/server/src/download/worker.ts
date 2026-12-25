@@ -21,9 +21,12 @@ export class Worker {
 
   /** Runs until the signal aborts. */
   async run(): Promise<void> {
-    const { store, tempDir, signal, pollMs = 1000 } = this.#options;
+    const { store, storage, tempDir, signal, pollMs = 1000 } = this.#options;
     // Assumes this is the only worker: nothing else can be running these.
-    await store.requeueRunning();
+    for (const { ownerId, attempt } of await store.requeueRunning()) {
+      // It may have stopped just before the file was noted.
+      if (attempt) await storage.removeAll(`${ownerId}/${attempt}`);
+    }
     await rm(tempDir, { recursive: true, force: true });
     while (!signal.aborted) {
       this.#wake = new AbortController();
@@ -107,22 +110,25 @@ export class Worker {
       .finally(() => progress.stop());
     const length = await checker.check(file, seconds ?? undefined, signal);
     const storageKey = `${row.ownerId}/${row.attempt ?? row.id}${extname(file)}`;
-    // Many videos start with a black or a title screen.
-    await this.#addThumbnail(
-      file,
-      join(folder, 'thumbnail.jpg'),
-      length / 10,
-      storageKey,
-    );
-    await storage.save(file, storageKey);
-    const kept = await store.finish(
-      row.id,
-      { status: 'done', title, storageKey },
-      row.attempt,
-    );
-    if (!kept) {
+    try {
+      // Many videos start with a black or a title screen.
+      await this.#addThumbnail(
+        file,
+        join(folder, 'thumbnail.jpg'),
+        length / 10,
+        storageKey,
+      );
+      await storage.save(file, storageKey);
+      const kept = await store.finish(
+        row.id,
+        { status: 'done', title, storageKey },
+        row.attempt,
+      );
+      if (!kept) throw new Error('Removed while it was downloading');
+    } catch (error) {
+      // The next try uses another name.
       await removeVideo(storage, storageKey);
-      throw new Error('Removed while it was downloading');
+      throw error;
     }
     return language;
   }
@@ -140,7 +146,7 @@ export class Worker {
         folder,
         signal,
       );
-      if (lines.length > 0) await transcripts.save(row.id, lines);
+      if (lines.length > 0) await transcripts.save(row, lines);
     } catch (error) {
       // Many videos have none, and this one may be gone by now.
       log('no transcript', { id: row.id, error: String(error) });

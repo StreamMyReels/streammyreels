@@ -33,7 +33,14 @@ export class DrizzleWatchStore implements WatchStore {
     const rows = await this.#db
       .update(downloads)
       .set(changes)
-      .where(and(eq(downloads.ownerId, ownerId), eq(downloads.id, id)))
+      .where(
+        and(
+          eq(downloads.ownerId, ownerId),
+          eq(downloads.id, id),
+          // A player may still send where it was when the video is removed.
+          eq(downloads.status, 'done'),
+        ),
+      )
       .returning({ id: downloads.id });
     return rows.length > 0;
   }

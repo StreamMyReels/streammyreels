@@ -1,9 +1,10 @@
 import type { SearchResult, TranscriptLine } from '@streammyreels/shared';
+import type { DownloadRow } from './download-row.ts';
 
 /** What is said in the videos. */
 export interface TranscriptStore {
-  /** Replaces the lines of a video. Fails if the video is gone. */
-  save(downloadId: string, lines: TranscriptLine[]): Promise<void>;
+  /** Replaces the lines of a video. Does nothing if it was removed since. */
+  save(row: DownloadRow, lines: TranscriptLine[]): Promise<void>;
   /** Undefined if the video has none. */
   get(
     ownerId: string,

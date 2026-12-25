@@ -215,12 +215,13 @@ export class DrizzleStore implements Store {
     return Object.fromEntries(rows.map((r) => [r.status, Number(r.total)]));
   }
 
-  async requeueRunning(): Promise<void> {
+  async requeueRunning(): Promise<DownloadRow[]> {
     const downloads = this.#downloads;
-    await this.#db
+    return await this.#db
       .update(downloads)
       .set({ status: 'queued', progress: 0, updatedAt: new Date() })
-      .where(eq(downloads.status, 'running'));
+      .where(eq(downloads.status, 'running'))
+      .returning();
   }
 
   async #giveVersion(latest: DownloadRow, id: string): Promise<void> {

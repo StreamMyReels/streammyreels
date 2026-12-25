@@ -6,6 +6,7 @@ import {
 } from '@streammyreels/shared';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { SqliteRemoteDatabase } from 'drizzle-orm/sqlite-proxy';
+import type { DownloadRow } from './download-row.ts';
 import { findLines, wordsOf } from './find-lines.ts';
 import type * as schema from './sqlite.ts';
 import type { TranscriptStore } from './transcript-store.ts';
@@ -31,8 +32,14 @@ export class DrizzleTranscriptStore implements TranscriptStore {
     this.#tables = tables;
   }
 
-  async save(downloadId: string, lines: TranscriptLine[]): Promise<void> {
-    const { transcripts } = this.#tables;
+  async save(row: DownloadRow, lines: TranscriptLine[]): Promise<void> {
+    const { downloads, transcripts } = this.#tables;
+    const downloadId = row.id;
+    const [still] = await this.#db
+      .select({ attempt: downloads.attempt })
+      .from(downloads)
+      .where(and(eq(downloads.id, downloadId), eq(downloads.status, 'done')));
+    if (!still || still.attempt !== row.attempt) return;
     const values = { lines: JSON.stringify(lines), words: wordsOf(lines) };
     await this.#db
       .insert(transcripts)
@@ -49,7 +56,13 @@ export class DrizzleTranscriptStore implements TranscriptStore {
       .select({ lines: transcripts.lines })
       .from(transcripts)
       .innerJoin(downloads, eq(downloads.id, transcripts.downloadId))
-      .where(and(eq(downloads.ownerId, ownerId), eq(downloads.id, downloadId)));
+      .where(
+        and(
+          eq(downloads.ownerId, ownerId),
+          eq(downloads.id, downloadId),
+          eq(downloads.status, 'done'),
+        ),
+      );
     return row && parse(row.lines);
   }
 
