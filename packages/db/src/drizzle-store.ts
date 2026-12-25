@@ -8,8 +8,8 @@ import {
   isNull,
   lt,
   max,
+  ne,
   or,
-  sql,
 } from 'drizzle-orm';
 import type { SqliteRemoteDatabase } from 'drizzle-orm/sqlite-proxy';
 import type { DownloadProgress } from './download-progress.ts';
@@ -25,13 +25,17 @@ import type { Store } from './store.ts';
 export class DrizzleStore implements Store {
   readonly #db: SqliteRemoteDatabase;
   readonly #downloads: typeof schema.downloads;
+  readonly #listItems: typeof schema.listItems;
+  readonly #subscriptions: typeof schema.subscriptions;
 
   constructor(
     db: SqliteRemoteDatabase,
-    { downloads }: Pick<typeof schema, 'downloads'>,
+    tables: Pick<typeof schema, 'downloads' | 'listItems' | 'subscriptions'>,
   ) {
     this.#db = db;
-    this.#downloads = downloads;
+    this.#downloads = tables.downloads;
+    this.#listItems = tables.listItems;
+    this.#subscriptions = tables.subscriptions;
   }
 
   async add(ownerId: string, url: string): Promise<DownloadRow> {
@@ -54,7 +58,8 @@ export class DrizzleStore implements Store {
   async addMany(
     ownerId: string,
     videos: { url: string; title: string | null }[],
-    subscriptionId?: string,
+    subscriptionId: string,
+    status: 'queued' | 'ignored' = 'queued',
   ): Promise<void> {
     const downloads = this.#downloads;
     const start = Date.now();
@@ -65,6 +70,7 @@ export class DrizzleStore implements Store {
       .where(
         and(
           eq(downloads.ownerId, ownerId),
+          eq(downloads.subscriptionId, subscriptionId),
           inArray(downloads.url, [...fresh.keys()]),
           isNull(downloads.version),
         ),
@@ -76,7 +82,8 @@ export class DrizzleStore implements Store {
       ownerId,
       url,
       title,
-      subscriptionId: subscriptionId ?? null,
+      subscriptionId,
+      status,
       createdAt: new Date(start + i),
       updatedAt: new Date(start + i),
     }));
@@ -113,13 +120,61 @@ export class DrizzleStore implements Store {
     return row;
   }
 
-  async claim(): Promise<DownloadRow | undefined> {
+  async ignore(ownerId: string, id: string): Promise<void> {
+    await this.#db
+      .delete(this.#listItems)
+      .where(eq(this.#listItems.downloadId, id));
+    await this.#db
+      .update(this.#downloads)
+      .set({
+        status: 'ignored',
+        progress: 0,
+        totalBytes: null,
+        secondsLeft: null,
+        watchedAt: null,
+        replacesId: null,
+        sourceCheckedAt: null,
+        goneAt: null,
+        storageKey: null,
+        error: null,
+        updatedAt: new Date(),
+      })
+      .where(this.#owned(ownerId, id));
+  }
+
+  async queueIgnored(ownerId: string, ids: string[]): Promise<boolean> {
+    if (ids.length === 0) return false;
+    const { ownerId: owner, id, status } = this.#downloads;
+    const rows = await this.#db
+      .update(this.#downloads)
+      .set({ status: 'queued', updatedAt: new Date() })
+      .where(and(eq(owner, ownerId), inArray(id, ids), eq(status, 'ignored')))
+      .returning({ id });
+    return rows.length > 0;
+  }
+
+  async waitingOwners(): Promise<string[]> {
+    const { ownerId, status } = this.#downloads;
+    const rows = await this.#db
+      .selectDistinct({ ownerId })
+      .from(this.#downloads)
+      .where(and(eq(status, 'queued'), this.#notPaused()));
+    return rows.map((row) => row.ownerId);
+  }
+
+  async claim(ownerId: string): Promise<DownloadRow | undefined> {
     const downloads = this.#downloads;
     for (;;) {
       const [next] = await this.#db
         .select({ id: downloads.id })
         .from(downloads)
-        .where(eq(downloads.status, 'queued'))
+        .where(
+          and(
+            eq(downloads.ownerId, ownerId),
+            eq(downloads.status, 'queued'),
+            this.#notPaused(),
+          ),
+        )
         .orderBy(asc(downloads.createdAt))
         .limit(1);
       if (!next) return undefined;
@@ -158,7 +213,7 @@ export class DrizzleStore implements Store {
     const rows = await this.#db
       .update(downloads)
       .set({ ...progress, updatedAt: new Date() })
-      .where(eq(downloads.id, id))
+      .where(and(eq(downloads.id, id), ne(downloads.status, 'ignored')))
       .returning({ id: downloads.id });
     return rows.length > 0;
   }
@@ -173,79 +228,13 @@ export class DrizzleStore implements Store {
         secondsLeft: null,
         updatedAt: new Date(),
       })
-      .where(eq(downloads.id, id))
+      .where(and(eq(downloads.id, id), ne(downloads.status, 'ignored')))
       .returning();
     const [row] = rows;
     if (row?.replacesId && row.status === 'done') {
-      await this.#giveVersion(row.ownerId, row.url, row.replacesId);
+      await this.#giveVersion(row, row.replacesId);
     }
     return rows.length > 0;
-  }
-
-  async nextToRecheck(lastCheckBefore: Date): Promise<DownloadRow | undefined> {
-    const { status, version, sourceCheckedAt, createdAt } = this.#downloads;
-    const [row] = await this.#db
-      .select()
-      .from(this.#downloads)
-      .where(
-        and(
-          eq(status, 'done'),
-          isNull(version),
-          or(
-            lt(sourceCheckedAt, lastCheckBefore),
-            and(isNull(sourceCheckedAt), lt(createdAt, lastCheckBefore)),
-          ),
-        ),
-      )
-      .orderBy(
-        sql`case when ${sourceCheckedAt} is null then 0 else 1 end`,
-        asc(sourceCheckedAt),
-        asc(createdAt),
-      )
-      .limit(1);
-    return row;
-  }
-
-  async finishRecheck(row: DownloadRow, gone?: boolean): Promise<void> {
-    const downloads = this.#downloads;
-    const now = new Date();
-    await this.#db
-      .update(downloads)
-      .set({
-        sourceCheckedAt: now,
-        ...(gone !== undefined && {
-          goneAt: gone ? (row.goneAt ?? now) : null,
-        }),
-      })
-      .where(eq(downloads.id, row.id));
-  }
-
-  async addVersion(old: DownloadRow): Promise<void> {
-    const downloads = this.#downloads;
-    const now = new Date();
-    const retried = await this.#db
-      .select({ id: downloads.id })
-      .from(downloads)
-      .where(eq(downloads.replacesId, old.id));
-    if (retried.length > 0) {
-      await this.#db
-        .update(downloads)
-        .set({ status: 'queued', error: null, progress: 0, updatedAt: now })
-        .where(
-          and(eq(downloads.replacesId, old.id), eq(downloads.status, 'failed')),
-        );
-      return;
-    }
-    await this.#db.insert(downloads).values({
-      id: crypto.randomUUID(),
-      ownerId: old.ownerId,
-      url: old.url,
-      title: old.title,
-      subscriptionId: old.subscriptionId,
-      replacesId: old.id,
-      createdAt: now,
-      updatedAt: now,
-    });
   }
 
   async countByStatus(): Promise<
@@ -267,16 +256,37 @@ export class DrizzleStore implements Store {
       .where(eq(downloads.status, 'running'));
   }
 
-  async #giveVersion(ownerId: string, url: string, id: string): Promise<void> {
+  async #giveVersion(latest: DownloadRow, id: string): Promise<void> {
     const downloads = this.#downloads;
+    const { ownerId, url, subscriptionId } = latest;
     const [last] = await this.#db
       .select({ version: max(downloads.version) })
       .from(downloads)
-      .where(and(eq(downloads.ownerId, ownerId), eq(downloads.url, url)));
+      .where(
+        and(
+          eq(downloads.ownerId, ownerId),
+          eq(downloads.url, url),
+          // A channel and a single video may hold the same link.
+          subscriptionId
+            ? eq(downloads.subscriptionId, subscriptionId)
+            : isNull(downloads.subscriptionId),
+        ),
+      );
     await this.#db
       .update(downloads)
       .set({ version: (last?.version ?? 0) + 1 })
       .where(this.#owned(ownerId, id));
+  }
+
+  /** Single videos, and those of channels and playlists that are not paused. */
+  #notPaused() {
+    const { subscriptionId } = this.#downloads;
+    const { id, paused } = this.#subscriptions;
+    const going = this.#db
+      .select({ id })
+      .from(this.#subscriptions)
+      .where(eq(paused, false));
+    return or(isNull(subscriptionId), inArray(subscriptionId, going));
   }
 
   #owned(ownerId: string, id: string) {

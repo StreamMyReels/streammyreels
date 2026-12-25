@@ -6,7 +6,7 @@ import type { Tab } from './tab';
 
 const tabs: { id: Tab; name: string }[] = [
   { id: 'videos', name: 'Videos' },
-  { id: 'following', name: 'Following' },
+  { id: 'following', name: 'Channels' },
   { id: 'lists', name: 'Lists' },
 ];
 const PADDING = 4;

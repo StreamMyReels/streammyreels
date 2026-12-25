@@ -1,6 +1,6 @@
 import type { Lookup } from '@streammyreels/shared';
 import { StyleSheet, View } from 'react-native';
-import { addDownloads } from '../api';
+import { addDownload, addSubscription } from '../api';
 import { ChooseVideos } from '../choose';
 import { FollowOffer } from '../following';
 import { useTheme } from '../theme';
@@ -10,18 +10,28 @@ interface Props {
   found: Lookup;
   onClose: () => void;
   onAdded: () => Promise<void>;
-  onFollowed: () => Promise<void>;
 }
 
 /** Shows what a link holds: choose videos, or follow it. */
-export function FoundCard({ found, onClose, onAdded, onFollowed }: Props) {
+export function FoundCard({ found, onClose, onAdded }: Props) {
   const { url, kind, title, videos } = found;
   const { colors } = useTheme();
   const { busy, error, run } = useAction();
   const download = (links: string[]) =>
     run(async () => {
       const chosen = new Set(links);
-      await addDownloads({ videos: videos.filter((v) => chosen.has(v.url)) });
+      if (kind === 'video') {
+        await addDownload({ url });
+      } else {
+        await addSubscription({
+          url,
+          kind,
+          title,
+          keep: null,
+          chosen: videos.filter((v) => chosen.has(v.url)),
+          ignored: videos.filter((v) => !chosen.has(v.url)),
+        });
+      }
       await onAdded();
     });
   const count = `${videos.length} ${videos.length === 1 ? 'video' : 'videos'}`;
@@ -52,12 +62,18 @@ export function FoundCard({ found, onClose, onAdded, onFollowed }: Props) {
           />
         ) : null}
         {kind === 'video' ? null : (
+          <Label tone="muted">
+            Videos that you leave out stay listed as ignored, until you choose
+            to download them.
+          </Label>
+        )}
+        {kind === 'video' ? null : (
           <View style={[styles.follow, { borderColor: colors.border }]}>
             <FollowOffer
               url={url}
               kind={kind}
               title={title}
-              onFollowed={onFollowed}
+              onFollowed={onAdded}
             />
           </View>
         )}

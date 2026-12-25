@@ -1,13 +1,13 @@
 import type { CreateSubscription } from '@streammyreels/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { follow } from '../api';
+import { addSubscription } from '../api';
 import { AlertText, Button, Label, useAction } from '../ui';
 import { KeepPicker } from './KeepPicker';
 
 const CHANNEL_KEEP = 10;
 
-interface Props extends Omit<CreateSubscription, 'keep'> {
+interface Props extends Pick<CreateSubscription, 'url' | 'kind' | 'title'> {
   /** Whether this is the main thing to do here. */
   primary?: boolean;
   onFollowed: () => Promise<void>;
@@ -20,7 +20,7 @@ export function FollowOffer({ primary, onFollowed, ...source }: Props) {
   const { busy, error, run } = useAction();
   const start = () =>
     run(async () => {
-      await follow({ ...source, keep });
+      await addSubscription({ ...source, keep });
       await onFollowed();
     });
   return (
@@ -31,7 +31,7 @@ export function FollowOffer({ primary, onFollowed, ...source }: Props) {
       <Label tone="muted">
         {keep === null
           ? 'Following downloads all videos, and new ones when they come out.'
-          : `Following downloads the newest ${keep}, and new ones when they come out.`}
+          : `Following keeps the newest ${keep}: it downloads new ones when they come out, and removes older ones.`}
       </Label>
       <View style={styles.actions}>
         <Button

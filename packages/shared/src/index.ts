@@ -2,10 +2,6 @@ export {
   type CreateDownload,
   createDownloadSchema,
 } from './create-download.ts';
-export {
-  type CreateDownloads,
-  createDownloadsSchema,
-} from './create-downloads.ts';
 export { type CreateList, createListSchema } from './create-list.ts';
 export { type CreateLookup, createLookupSchema } from './create-lookup.ts';
 export {
@@ -29,3 +25,4 @@ export {
   updateSubscriptionSchema,
 } from './update-subscription.ts';
 export { type VideoList, videoListSchema } from './video-list.ts';
+export type { View } from './view.ts';

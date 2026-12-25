@@ -11,13 +11,15 @@ export async function listSubscriptions(): Promise<Subscription[]> {
   return subscriptionSchema.array().parse(await res.json());
 }
 
-export const follow = (body: CreateSubscription) =>
+/** Follows it, or only downloads the chosen videos. */
+export const addSubscription = (body: CreateSubscription) =>
   request('POST', '/subscriptions', body);
 
 export const updateSubscription = (id: string, body: UpdateSubscription) =>
   request('PATCH', `/subscriptions/${id}`, body);
 
-export const unfollow = (id: string) =>
+/** Also deletes all its videos. */
+export const removeSubscription = (id: string) =>
   request('DELETE', `/subscriptions/${id}`);
 
 export const checkSubscriptions = () =>

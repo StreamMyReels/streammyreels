@@ -3,4 +3,5 @@ export const downloadStatuses = [
   'running',
   'done',
   'failed',
+  'ignored',
 ] as const;

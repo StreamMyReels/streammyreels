@@ -30,7 +30,7 @@ function fakeChannel(numbers: number[]) {
 test('a followed channel brings new videos and drops old ones', async (t) => {
   const channel = fakeChannel([3, 2, 1]);
   const server = await setup(t, fakeDownload, channel.read);
-  const { app, send, settled } = server;
+  const { app, send, add, settled } = server;
   const follow = {
     url: 'https://example.com/channel',
     kind: 'channel',
@@ -48,7 +48,10 @@ test('a followed channel brings new videos and drops old ones', async (t) => {
   };
   const checked = async () => {
     for (let i = 0; i < 400; i++) {
-      if ((await get())?.checkedAt) return (await settled()).map((r) => r.url);
+      if ((await get())?.checkedAt) {
+        const rows = await settled();
+        return rows.flatMap((r) => (r.status === 'ignored' ? [] : [r.url]));
+      }
       await sleep(5);
     }
     throw new Error('The channel was not checked');
@@ -70,7 +73,7 @@ test('a followed channel brings new videos and drops old ones', async (t) => {
   assert.deepEqual(await check(), [link(3), link(4), link(5)]);
   assert.equal((await server.videos()).length, 6);
 
-  // What the user removes does not come back.
+  // What the user removes is only listed, and does not come back.
   const fifth = (await settled()).find((r) => r.url === link(5));
   await app.request(`/api/downloads/${fifth?.id}`, { method: 'DELETE' });
   assert.deepEqual(await check(), [link(3), link(4)]);
@@ -85,10 +88,19 @@ test('a followed channel brings new videos and drops old ones', async (t) => {
   channel.numbers.length = 0;
   assert.deepEqual(await check(), all);
 
+  // A single video of the same link is something else, and stays.
+  await add(link(7));
+  assert.equal((await settled()).length, 6);
   const path = `/api/subscriptions/${id}`;
   assert.equal((await app.request(path, { method: 'DELETE' })).status, 204);
   assert.equal((await app.request(path, { method: 'DELETE' })).status, 404);
-  assert.equal((await settled()).length, 4);
+  const left = await settled();
+  assert.deepEqual(
+    left.map((r) => [r.url, r.subscriptionId]),
+    [[link(7), null]],
+  );
+  // The video and its picture.
+  assert.equal((await server.videos()).length, 2);
 });
 
 test('lists are made, renamed, filled and removed', async (t) => {
@@ -109,20 +121,93 @@ test('lists are made, renamed, filled and removed', async (t) => {
   assert.equal((await app.request(path, { method: 'DELETE' })).status, 404);
 });
 
-test('a link is looked up, and chosen videos are added once', async (t) => {
+test('chosen videos of a playlist are downloaded, the others listed', async (t) => {
+  const { read } = fakeChannel([3, 2, 1]);
+  const server = await setup(t, fakeDownload, read);
+  const { app, send, settled } = server;
+  const looked = await send('POST', '/lookups', { url: link(9) });
+  const { url, kind, title, videos } = lookupSchema.parse(await looked.json());
+  const source = { url, kind, title, keep: null };
+  const [third, second, first] = videos.map((v) => ({
+    url: v.url,
+    title: v.title,
+  }));
+  const states = async () =>
+    Object.fromEntries((await settled()).map((r) => [r.url, r.status]));
+  const choose = async (chosen: unknown[], ignored: unknown[]) => {
+    const body = { ...source, chosen, ignored };
+    const res = await send('POST', '/subscriptions', body);
+    assert.equal(res.status, 201);
+    return subscriptionSchema.parse(await res.json());
+  };
+  const { id, followed } = await choose([third], [second, first]);
+  assert.equal(followed, false);
+  const expected = {
+    [link(3)]: 'done',
+    [link(2)]: 'ignored',
+    [link(1)]: 'ignored',
+  };
+  assert.deepEqual(await states(), expected);
+
+  // Choosing again adds to it, and leaves what is there.
+  assert.equal((await choose([second], [third, first])).id, id);
+  expected[link(2)] = 'done';
+  assert.deepEqual(await states(), expected);
+
+  // Following it does not bring back what is ignored.
+  assert.equal((await send('POST', '/subscriptions', source)).status, 201);
+  assert.equal((await send('POST', '/subscriptions', source)).status, 409);
+  await sleep(50);
+  assert.deepEqual(await states(), expected);
+
+  const row = (await settled()).find((r) => r.url === link(1));
+  const queue = () => send('PUT', `/downloads/${row?.id}/queued`, {});
+  assert.equal((await queue()).status, 204);
+  expected[link(1)] = 'done';
+  assert.deepEqual(await states(), expected);
+  assert.equal((await queue()).status, 404);
+
+  // Removing a video deletes its files, and goes on listing it.
+  assert.equal((await server.videos()).length, 6);
+  await app.request(`/api/downloads/${row?.id}`, { method: 'DELETE' });
+  expected[link(1)] = 'ignored';
+  assert.deepEqual(await states(), expected);
+  assert.equal((await server.videos()).length, 4);
+});
+
+test('a paused channel waits with its downloads', async (t) => {
+  const go = Promise.withResolvers<void>();
   const { read } = fakeChannel([2, 1]);
-  const { send, settled } = await setup(t, fakeDownload, read);
-  const res = await send('POST', '/lookups', { url: link(9) });
-  const { videos } = lookupSchema.parse(await res.json());
-  for (let i = 0; i < 2; i++) {
-    const added = await send('POST', '/downloads/many', { videos });
-    assert.equal(added.status, 204);
-  }
-  const rows = await settled();
-  assert.equal(rows.length, 2);
-  const path = `/downloads/${rows[0]?.id}/watched`;
-  assert.equal((await send('PUT', path, {})).status, 204);
-  assert.ok((await settled())[0]?.watchedAt);
+  const { store, send, add, settled } = await setup(
+    t,
+    async (...args) => {
+      await go.promise;
+      return await fakeDownload(...args);
+    },
+    read,
+  );
+  // Takes the only place, so that the others wait.
+  await add(link(8));
+  while ((await store.countByStatus()).running !== 1) await sleep(5);
+  const videos = [2, 1].map((n) => ({ url: link(n), title: null }));
+  const body = {
+    url: link(9),
+    kind: 'playlist',
+    title: 'P',
+    keep: null,
+    chosen: videos,
+  };
+  const made = await send('POST', '/subscriptions', body);
+  const { id } = subscriptionSchema.parse(await made.json());
+  const pause = (paused: boolean) =>
+    send('PATCH', `/subscriptions/${id}`, { paused });
+  assert.equal((await pause(true)).status, 204);
+  go.resolve();
+  while ((await store.countByStatus()).done !== 1) await sleep(5);
+  await sleep(50);
+  assert.deepEqual(await store.countByStatus(), { done: 1, queued: 2 });
+  await pause(false);
+  assert.equal((await settled()).length, 3);
 });
 
 test('a look inside a link can ask for the whole list', async (t) => {

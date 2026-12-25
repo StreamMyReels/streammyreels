@@ -1,6 +1,5 @@
 import {
   type CreateDownload,
-  type CreateDownloads,
   type CreateLookup,
   type Download,
   downloadSchema,
@@ -22,8 +21,9 @@ export async function lookUp(body: CreateLookup): Promise<Lookup> {
 export const addDownload = (body: CreateDownload) =>
   request('POST', '/downloads', body);
 
-export const addDownloads = (body: CreateDownloads) =>
-  request('POST', '/downloads/many', body);
+/** Downloads a video that was only listed. */
+export const queueDownload = (id: string) =>
+  request('PUT', `/downloads/${id}/queued`, {});
 
 export const markWatched = (id: string) =>
   request('PUT', `/downloads/${id}/watched`, {});

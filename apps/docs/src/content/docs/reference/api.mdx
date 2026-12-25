@@ -6,7 +6,6 @@ description: Add, list, play and remove downloads from your own programs.
 import {
   createLookupSchema,
   createDownloadSchema,
-  createDownloadsSchema,
   createListSchema,
   createSubscriptionSchema,
   downloadSchema,
@@ -37,14 +36,6 @@ curl http://localhost:9000/api/downloads \
 Answers `201` with the new [download](#the-download-object), `400` if the link is not valid, or
 `415` if the request is not JSON.
 
-## Add many downloads
-
-`POST /api/downloads/many`
-
-<SchemaTable schema={createDownloadsSchema} />
-
-Answers `204`.
-
 ## List downloads
 
 `GET /api/downloads`
@@ -74,7 +65,14 @@ Answers `204`, or `404` if there is no such download.
 
 `DELETE /api/downloads/{id}`
 
-Removes the download and its video. Answers `204`, or `404` if there is no such download.
+Deletes the video and stops the download if it is running. Answers `204`. A video of a channel or
+playlist stays in the list with the status `ignored`.
+
+## Download an ignored video
+
+`PUT /api/downloads/{id}/queued`
+
+Takes `{}` and answers `204`, or `404` if there is no such ignored video.
 
 ## Look up a link
 
@@ -87,19 +85,20 @@ the reason if the link cannot be read.
 
 <SchemaTable schema={lookupSchema} />
 
-## Follow a channel or playlist
+## Add a channel or playlist
 
 `POST /api/subscriptions`
 
 <SchemaTable schema={createSubscriptionSchema} />
 
-Answers `201` with the new [subscription](#the-subscription-object), or `409` if you follow it
-already. The first check starts right away.
+Answers `201` with the [subscription](#the-subscription-object), or `409` if you follow it already.
+Without `chosen`, the first check starts right away. With it, the videos are added to those that are
+there already.
 
 - `GET /api/subscriptions` answers with all of them, by title.
 - `POST /api/subscriptions/check` with `{}` looks for new videos now, and answers `202`.
-- `DELETE /api/subscriptions/{id}` stops following, and keeps the videos. Answers `204`.
-- `PATCH /api/subscriptions/{id}` answers `204` and takes:
+- `DELETE /api/subscriptions/{id}` deletes it with all its videos and their versions. Answers `204`.
+- `PATCH /api/subscriptions/{id}` answers `204` and takes one or more of:
 
 <SchemaTable schema={updateSubscriptionSchema} />
 

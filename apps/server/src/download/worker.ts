@@ -10,6 +10,10 @@ import type { WorkerOptions } from './worker-options.ts';
 /** Processes queued downloads. */
 export class Worker {
   readonly #options: WorkerOptions;
+  /** Running downloads by owner. */
+  readonly #active = new Map<string, Set<Promise<void>>>();
+  /** Ends the wait for new work early. */
+  #wake = new AbortController();
 
   constructor(options: WorkerOptions) {
     this.#options = options;
@@ -17,26 +21,39 @@ export class Worker {
 
   /** Runs until the signal aborts. */
   async run(): Promise<void> {
-    const { store, tempDir, concurrency } = this.#options;
+    const { store, tempDir, signal, pollMs = 1000 } = this.#options;
     // Assumes this is the only worker: nothing else can be running these.
     await store.requeueRunning();
     await rm(tempDir, { recursive: true, force: true });
-    await Promise.all(Array.from({ length: concurrency }, () => this.#loop()));
+    while (!signal.aborted) {
+      this.#wake = new AbortController();
+      await this.#startWaiting().catch((error) =>
+        log('worker error', { error: String(error) }),
+      );
+      const until = AbortSignal.any([signal, this.#wake.signal]);
+      await sleep(pollMs, undefined, { signal: until }).catch(() => {});
+    }
+    await Promise.all([...this.#active.values()].flatMap((set) => [...set]));
   }
 
-  async #loop(): Promise<void> {
-    const { store, signal, pollMs = 1000 } = this.#options;
-    while (!signal.aborted) {
-      try {
-        const row = await store.claim();
-        if (row) {
-          await this.#process(row);
-          continue;
-        }
-      } catch (error) {
-        log('worker error', { error: String(error) });
+  /** Starts as many downloads of each owner as their settings allow. */
+  async #startWaiting(): Promise<void> {
+    const { store, userSettings, signal } = this.#options;
+    for (const ownerId of await store.waitingOwners()) {
+      const { activeDownloads } = await userSettings.get(ownerId);
+      const active = this.#active.get(ownerId) ?? new Set();
+      this.#active.set(ownerId, active);
+      while (active.size < activeDownloads && !signal.aborted) {
+        const row = await store.claim(ownerId);
+        if (!row) break;
+        const work = this.#process(row)
+          .catch((error) => log('worker error', { error: String(error) }))
+          .finally(() => {
+            active.delete(work);
+            this.#wake.abort();
+          });
+        active.add(work);
       }
-      await sleep(pollMs, undefined, { signal }).catch(() => {});
     }
   }
 

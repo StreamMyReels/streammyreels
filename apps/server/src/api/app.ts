@@ -21,7 +21,7 @@ export function createApp(options: AppOptions): Hono {
       metrics.onRequest(c.req.method, c.req.path, c.res.status, seconds);
     });
   }
-  if (CORS_ORIGIN) app.use('/api/*', cors({ origin: CORS_ORIGIN }));
+  if (CORS_ORIGIN) app.use('/api/*', cors({ origin: CORS_ORIGIN.split(',') }));
 
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
   app.route('/api/downloads', downloadRoutes(options));

@@ -1,6 +1,16 @@
-import type { Download, Subscription, VideoList } from '@streammyreels/shared';
+import type {
+  Download,
+  Settings,
+  Subscription,
+  VideoList,
+} from '@streammyreels/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listDownloads, listLists, listSubscriptions } from '../api';
+import {
+  getSettings,
+  listDownloads,
+  listLists,
+  listSubscriptions,
+} from '../api';
 import type { LibraryData } from './library-data';
 
 const REFRESH_MS = 2000;
@@ -10,22 +20,26 @@ export function useLibraryData(): LibraryData {
   const [downloads, setDownloads] = useState<Download[]>();
   const [subscriptions, setSubscriptions] = useState<Subscription[]>();
   const [lists, setLists] = useState<VideoList[]>();
+  const [settings, setSettings] = useState<Settings>();
   const [offline, setOffline] = useState(false);
   const latest = useRef(0);
 
   const refresh = useCallback(async () => {
     const turn = ++latest.current;
     try {
-      const [newDownloads, newSubscriptions, newLists] = await Promise.all([
-        listDownloads(),
-        listSubscriptions(),
-        listLists(),
-      ]);
+      const [newDownloads, newSubscriptions, newLists, newSettings] =
+        await Promise.all([
+          listDownloads(),
+          listSubscriptions(),
+          listLists(),
+          getSettings(),
+        ]);
       // A slow answer must not undo a newer one.
       if (turn !== latest.current) return;
       setDownloads(newDownloads);
       setSubscriptions(newSubscriptions);
       setLists(newLists);
+      setSettings(newSettings);
       setOffline(false);
     } catch {
       if (turn === latest.current) setOffline(true);
@@ -46,5 +60,5 @@ export function useLibraryData(): LibraryData {
     };
   }, [refresh]);
 
-  return { downloads, subscriptions, lists, offline, refresh };
+  return { downloads, subscriptions, lists, settings, offline, refresh };
 }

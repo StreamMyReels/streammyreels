@@ -8,18 +8,26 @@ import { formatDuration } from './format';
 import { Thumbnail } from './Thumbnail';
 import { videoName } from './video-name';
 
+interface Props {
+  item: Download;
+  onPlay: () => void;
+  /** For a picture in a row. */
+  small?: boolean;
+}
+
 /** The thumbnail with a play button, or how far the download is. */
-export function VideoPicture(props: { item: Download; onPlay: () => void }) {
-  const { item, onPlay } = props;
+export function VideoPicture({ item, onPlay, small }: Props) {
   const { colors } = useTheme();
   const [hovered, setHovered] = useState(false);
   const scale = useSpring(hovered ? 1.16 : 1);
 
-  if (item.status === 'failed') {
+  if (item.status === 'failed' || item.status === 'ignored') {
     return (
       <View style={[styles.picture, { backgroundColor: colors.raised }]}>
-        <Icon name="film" color={colors.muted} size={32} />
-        <Label kind="name">Failed</Label>
+        <Icon name="film" color={colors.muted} size={small ? 20 : 32} />
+        <Label kind="name" tone="muted">
+          {item.status === 'failed' ? 'Failed' : 'Ignored'}
+        </Label>
       </View>
     );
   }
@@ -45,12 +53,13 @@ export function VideoPicture(props: { item: Download; onPlay: () => void }) {
       <Animated.View
         style={[
           styles.play,
+          small && styles.smallPlay,
           { backgroundColor: colors.fill, transform: [{ scale }] },
         ]}
       >
-        <Icon name="play" color={colors.onFill} size={24} />
+        <Icon name="play" color={colors.onFill} size={small ? 16 : 24} />
       </Animated.View>
-      {item.duration ? (
+      {item.duration && !small ? (
         <Text style={styles.duration}>{formatDuration(item.duration)}</Text>
       ) : null}
     </Pressable>
@@ -73,6 +82,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  smallPlay: { width: 30, height: 30, borderRadius: 15 },
   duration: {
     position: 'absolute',
     right: 8,

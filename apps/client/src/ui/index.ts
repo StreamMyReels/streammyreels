@@ -1,6 +1,7 @@
 export { AlertText } from './AlertText';
 export { Button } from './Button';
 export { Card } from './Card';
+export { Choices } from './Choices';
 export { ConfirmSheet } from './ConfirmSheet';
 export { Empty } from './Empty';
 export { Field } from './Field';

@@ -19,7 +19,7 @@ CREATE TABLE `downloads` (
 	`error` text,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
-	FOREIGN KEY (`subscription_id`) REFERENCES `subscriptions`(`id`) ON UPDATE no action ON DELETE set null
+	FOREIGN KEY (`subscription_id`) REFERENCES `subscriptions`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE INDEX `downloads_owner_idx` ON `downloads` (`owner_id`,`created_at`);--> statement-breakpoint
@@ -64,7 +64,8 @@ CREATE TABLE `subscriptions` (
 	`kind` text NOT NULL,
 	`title` text NOT NULL,
 	`keep` integer,
-	`videos` integer DEFAULT 0 NOT NULL,
+	`followed` integer NOT NULL,
+	`paused` integer DEFAULT false NOT NULL,
 	`error` text,
 	`checked_at` integer,
 	`created_at` integer NOT NULL

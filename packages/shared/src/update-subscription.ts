@@ -1,7 +1,7 @@
 import type { z } from 'zod';
-import { createSubscriptionSchema } from './create-subscription.ts';
+import { subscriptionSchema } from './subscription.ts';
 
-export const updateSubscriptionSchema = createSubscriptionSchema.pick({
-  keep: true,
-});
+export const updateSubscriptionSchema = subscriptionSchema
+  .pick({ keep: true, followed: true, paused: true })
+  .partial();
 export type UpdateSubscription = z.infer<typeof updateSubscriptionSchema>;

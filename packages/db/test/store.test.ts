@@ -41,10 +41,10 @@ for (const [name, open] of Object.entries(databases)) {
     `${name}: a download goes from queued to done`,
     withStore(async (store) => {
       const { id } = await store.add('a', 'https://example.com/1');
-      const claimed = await store.claim();
+      const claimed = await store.claim('a');
       assert.equal(claimed?.id, id);
       assert.equal(claimed?.status, 'running');
-      assert.equal(await store.claim(), undefined);
+      assert.equal(await store.claim('a'), undefined);
       const done = { status: 'done', title: 'T', storageKey: 'k' } as const;
       assert.equal(await store.finish(id, done), true);
       const [row] = await store.list('a');
@@ -73,14 +73,14 @@ for (const [name, open] of Object.entries(databases)) {
     withStore(async (store) => {
       for (let i = 0; i < 4; i++) await store.add('a', `https://e.com/${i}`);
       const rows = await Promise.all(
-        Array.from({ length: 6 }, () => store.claim()),
+        Array.from({ length: 6 }, () => store.claim('a')),
       );
       const ids = rows.flatMap((r) => (r ? [r.id] : []));
       assert.equal(ids.length, 4);
       assert.equal(new Set(ids).size, 4);
       assert.deepEqual(await store.countByStatus(), { running: 4 });
       await store.requeueRunning();
-      assert.ok(await store.claim());
+      assert.ok(await store.claim('a'));
     }),
   );
 
@@ -109,10 +109,16 @@ for (const [name, open] of Object.entries(databases)) {
   );
 
   test(
-    `${name}: a subscription counts its videos and leaves them behind`,
+    `${name}: a subscription counts its videos and takes them along`,
     withStore(async (store, { lists, subscriptions }) => {
       const url = 'https://e.com/list';
-      const follow = { url, kind: 'playlist', title: 'P', keep: null } as const;
+      const follow = {
+        url,
+        kind: 'playlist',
+        title: 'P',
+        keep: null,
+        followed: true,
+      } as const;
       const row = await subscriptions.add('a', follow);
       assert.ok(row);
       assert.equal(await subscriptions.add('a', follow), undefined);
@@ -123,10 +129,12 @@ for (const [name, open] of Object.entries(databases)) {
       const videos = urls.map((u) => ({ url: u, title: 'T' }));
       await store.addMany('a', videos, row.id);
       await subscriptions.addKnownVideos(row.id, urls);
-      await subscriptions.finishCheck(row.id, { videos: 2 });
+      await subscriptions.finishCheck(row.id, null);
       assert.equal(await subscriptions.nextDue('a', new Date(0)), undefined);
       assert.deepEqual(await subscriptions.knownVideos(row.id), new Set(urls));
-      const downloads = await store.list('a');
+      const all = await store.list('a');
+      assert.equal(all.length, 3);
+      const downloads = all.filter((d) => d.subscriptionId);
       assert.equal(downloads.length, 2);
       for (const { id } of downloads) {
         const done = { status: 'done', title: 'T', storageKey: 'k' } as const;
@@ -141,15 +149,17 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(summary?.downloaded, 2);
       assert.equal(summary?.unwatched, 1);
 
-      const [loose] = await subscriptions.looseDownloads(row.id);
-      assert.equal(loose?.url, 'https://e.com/2');
+      const loose = await subscriptions.looseDownloads(row.id);
+      assert.equal(loose.length, 2);
       const list = await lists.add('a', 'Keep');
-      await lists.setItems('a', list.id, [loose?.id ?? '']);
+      const ids = loose.map((d) => d.id);
+      await lists.setItems('a', list.id, ids);
       assert.deepEqual(await subscriptions.looseDownloads(row.id), []);
 
-      assert.equal(await subscriptions.remove('b', row.id), false);
-      assert.equal(await subscriptions.remove('a', row.id), true);
-      assert.equal((await store.list('a')).length, 2);
+      assert.equal(await subscriptions.remove('b', row.id), undefined);
+      assert.equal((await store.list('a')).length, 3);
+      assert.equal((await subscriptions.remove('a', row.id))?.length, 2);
+      assert.equal((await store.list('a')).length, 1);
     }),
   );
 }

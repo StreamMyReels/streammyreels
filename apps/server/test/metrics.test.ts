@@ -24,6 +24,8 @@ test('measures requests, downloads and the disk', async () => {
     links: { read: () => Promise.reject() },
     storage: new LocalStorage('.'),
     userSettings: new UserSettings(database.settings, {
+      activeDownloads: 1,
+      view: 'cards',
       checkEveryMinutes: 60,
     }),
     metrics,

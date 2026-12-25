@@ -45,17 +45,17 @@ export class Follower {
     const { subscriptions, signal } = this.#options;
     try {
       const videos = await this.#update(row);
-      await subscriptions.finishCheck(row.id, { videos });
+      await subscriptions.finishCheck(row.id, null);
       log('subscription checked', { id: row.id, videos });
     } catch (cause) {
       if (signal.aborted) return;
       const error = cause instanceof Error ? cause.message : String(cause);
       log('subscription failed', { id: row.id, error });
-      await subscriptions.finishCheck(row.id, { error });
+      await subscriptions.finishCheck(row.id, error);
     }
   }
 
-  /** Returns how many videos the library should have. */
+  /** Returns how many videos it should have. */
   async #update(row: SubscriptionRow): Promise<number> {
     const { id, ownerId, url, keep } = row;
     const { store, subscriptions, links, signal } = this.#options;

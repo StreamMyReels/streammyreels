@@ -18,19 +18,20 @@ import { SubscriptionCard } from './SubscriptionCard';
 
 interface Props {
   data: LibraryData;
-  onShow: (subscription: Subscription) => void;
+  onOpen: (subscription: Subscription) => void;
 }
 
-/** The channels and playlists that the user follows. */
-export function Following({ data, onShow }: Props) {
+/** All channels and playlists, followed or not. */
+export function Following({ data, onOpen }: Props) {
   const { colors } = useTheme();
   const { padding, gap, cardWidth } = usePage();
   const { error, run } = useAction();
   const { subscriptions, downloads = [], refresh } = data;
   if (!subscriptions) return null;
 
-  const checking = subscriptions.some((s) => !s.checkedAt);
-  const times = subscriptions.flatMap((s) => s.checkedAt ?? []).sort();
+  const followed = subscriptions.filter((s) => s.followed);
+  const checking = followed.some((s) => !s.checkedAt);
+  const times = followed.flatMap((s) => s.checkedAt ?? []).sort();
   const last = times.at(-1);
   const groups = [
     {
@@ -47,8 +48,8 @@ export function Following({ data, onShow }: Props) {
     <ScrollView contentContainerStyle={[styles.page, { padding }]}>
       <View style={styles.top}>
         <View style={styles.title}>
-          <Label kind="title">Following</Label>
-          {subscriptions.length > 0 ? (
+          <Label kind="title">Channels and playlists</Label>
+          {followed.length > 0 ? (
             <Label kind="note" aria-live="polite">
               {checking || !last
                 ? 'Looking for new videos…'
@@ -56,7 +57,7 @@ export function Following({ data, onShow }: Props) {
             </Label>
           ) : null}
         </View>
-        {subscriptions.length > 0 ? (
+        {followed.length > 0 ? (
           <View style={styles.check}>
             <Spin on={checking}>
               <Icon name="refresh" color={colors.muted} size={20} />
@@ -79,8 +80,8 @@ export function Following({ data, onShow }: Props) {
       <AlertText text={error} />
       {groups.length === 0 ? (
         <Empty
-          title="You follow nothing yet"
-          hint="Paste a link to a channel or playlist above. New videos then arrive by themselves."
+          title="No channels or playlists yet"
+          hint="Paste a link above to follow one: new videos then arrive by themselves. To choose only some videos, use Inspect in the Videos tab."
         />
       ) : null}
       {groups.map(({ name, items }) => (
@@ -95,7 +96,7 @@ export function Following({ data, onShow }: Props) {
                   cover={downloads.find(
                     (d) => d.subscriptionId === item.id && d.status === 'done',
                   )}
-                  onShow={() => onShow(item)}
+                  onOpen={() => onOpen(item)}
                   onChanged={refresh}
                 />
               </View>

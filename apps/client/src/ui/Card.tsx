@@ -15,11 +15,16 @@ interface Props {
   index?: number;
   /** Marks the one in use. */
   active?: boolean;
+  /** Makes the whole card a button. Parts that let clicks through need `pointerEvents`. */
+  onPress?: () => void;
+  /** What the button does, for screen readers. */
+  describe?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** A surface that comes in from below, and lifts under the mouse. */
-export function Card({ children, index = 0, active, style }: Props) {
+export function Card(props: Props) {
+  const { children, index = 0, active, onPress, describe, style } = props;
   const { colors } = useTheme();
   const [hovered, setHovered] = useState(false);
   const translateY = useSpring(hovered ? -4 : 0);
@@ -45,6 +50,17 @@ export function Card({ children, index = 0, active, style }: Props) {
             style,
           ]}
         >
+          {onPress ? (
+            // Behind the content, so that menus of the card are not inside it.
+            <Pressable
+              role="button"
+              aria-label={describe}
+              onPress={onPress}
+              onHoverIn={() => setHovered(true)}
+              onHoverOut={() => setHovered(false)}
+              style={[StyleSheet.absoluteFill, styles.button]}
+            />
+          ) : null}
           {children}
         </Pressable>
       </Animated.View>
@@ -61,4 +77,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     cursor: 'auto',
   },
+  // Inside the edge, which would cut off the mark of the focus.
+  button: { cursor: 'pointer', borderRadius: 15, outlineOffset: -3 },
 });

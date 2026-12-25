@@ -9,7 +9,11 @@ export const downloadSchema = z.object({
     .string()
     .nullable()
     .describe('Title of the video, known once its download starts.'),
-  status: z.enum(downloadStatuses).describe('How far the download is.'),
+  status: z
+    .enum(downloadStatuses)
+    .describe(
+      'How far the download is. An ignored video is only listed, until you choose to download it.',
+    ),
   progress: z.int().describe('Downloaded part in percent, from 0 to 100.'),
   totalBytes: z
     .number()
@@ -24,7 +28,9 @@ export const downloadSchema = z.object({
   subscriptionId: z
     .uuid()
     .nullable()
-    .describe('The subscription that added it, if one did.'),
+    .describe(
+      'The channel or playlist it belongs to. null for a single video.',
+    ),
   watchedAt: z.iso
     .datetime()
     .nullable()

@@ -1,6 +1,7 @@
 import { downloadStatuses, sourceKinds } from '@streammyreels/shared';
 import {
   bigint,
+  boolean,
   index,
   integer,
   pgTable,
@@ -21,7 +22,10 @@ export const subscriptions = pgTable(
     kind: text({ enum: sourceKinds }).notNull(),
     title: text().notNull(),
     keep: integer(),
-    videos: integer().notNull().default(0),
+    /** Whether to look for new videos and versions. */
+    followed: boolean().notNull(),
+    /** Whether its downloads wait. */
+    paused: boolean().notNull().default(false),
     error: text(),
     checkedAt: timestamp('checked_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
@@ -42,8 +46,9 @@ export const downloads = pgTable(
     secondsLeft: integer('seconds_left'),
     channel: text(),
     duration: integer(),
+    /** Empty for a single video. */
     subscriptionId: text('subscription_id').references(() => subscriptions.id, {
-      onDelete: 'set null',
+      onDelete: 'cascade',
     }),
     watchedAt: timestamp('watched_at', { withTimezone: true }),
     /** Empty for the latest version. */

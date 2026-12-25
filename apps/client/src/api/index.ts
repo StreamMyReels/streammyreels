@@ -1,19 +1,19 @@
 export {
   addDownload,
-  addDownloads,
   fileUrl,
   listDownloads,
   lookUp,
   markWatched,
+  queueDownload,
   removeDownload,
   thumbnailUrl,
 } from './downloads';
 export { addList, listLists, removeList, updateList } from './lists';
 export { changeSettings, getSettings } from './settings';
 export {
+  addSubscription,
   checkSubscriptions,
-  follow,
   listSubscriptions,
-  unfollow,
+  removeSubscription,
   updateSubscription,
 } from './subscriptions';

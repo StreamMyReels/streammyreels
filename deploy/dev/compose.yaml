@@ -13,7 +13,7 @@ services:
     init: true
     command: [node, --watch, apps/server/src/main.ts]
     environment:
-      CORS_ORIGIN: http://localhost:${DEV_APP_PORT:-9002}
+      CORS_ORIGIN: http://localhost:${DEV_APP_PORT:-9002},http://127.0.0.1:${DEV_APP_PORT:-9002}
     ports:
       - "${DEV_API_HOST:-127.0.0.1}:${DEV_API_PORT:-9003}:8080"
     volumes:

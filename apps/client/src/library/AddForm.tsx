@@ -1,7 +1,7 @@
 import { createDownloadSchema, type Lookup } from '@streammyreels/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { addDownload, addDownloads, lookUp } from '../api';
+import { addDownload, addSubscription, lookUp } from '../api';
 import { AlertText, Button, Field, Label, useAction, usePage } from '../ui';
 import { FoundCard } from './FoundCard';
 import { isVideoLink } from './is-video-link';
@@ -11,11 +11,12 @@ const MANY = 50;
 
 interface Props {
   onAdded: () => Promise<void>;
-  onFollowed: () => void;
+  /** Runs when the link of a channel or playlist was added. */
+  onSourceAdded: () => void;
 }
 
 /** Takes any link, to download it directly or to look inside first. */
-export function AddForm({ onAdded, onFollowed }: Props) {
+export function AddForm({ onAdded, onSourceAdded }: Props) {
   const { narrow } = usePage();
   const [text, setText] = useState('');
   const [found, setFound] = useState<Lookup>();
@@ -45,14 +46,13 @@ export function AddForm({ onAdded, onFollowed }: Props) {
         setFound(lookup);
         return;
       } else {
-        await addDownloads({ videos: lookup.videos });
+        const { kind, title, videos } = lookup;
+        const source = { url: lookup.url, kind, title, keep: null };
+        await addSubscription({ ...source, chosen: videos });
+        onSourceAdded();
       }
       await onAdded();
     });
-  const finish = async () => {
-    setFound(undefined);
-    await onAdded();
-  };
 
   return (
     <View style={styles.form}>
@@ -92,10 +92,10 @@ export function AddForm({ onAdded, onFollowed }: Props) {
           key={found.url}
           found={found}
           onClose={() => setFound(undefined)}
-          onAdded={finish}
-          onFollowed={async () => {
-            await finish();
-            onFollowed();
+          onAdded={async () => {
+            setFound(undefined);
+            if (found.kind !== 'video') onSourceAdded();
+            await onAdded();
           }}
         />
       ) : null}

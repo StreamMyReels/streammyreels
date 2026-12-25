@@ -32,6 +32,11 @@ export async function setup(
   const { store } = database;
   const storage = new LocalStorage(join(dir, 'videos'));
   const stop = new AbortController();
+  const userSettings = new UserSettings(database.settings, {
+    activeDownloads: 1,
+    view: 'cards',
+    checkEveryMinutes: 60,
+  });
   const worker = new Worker({
     store,
     storage,
@@ -49,14 +54,11 @@ export async function setup(
       },
     },
     tempDir: join(dir, 'tmp'),
-    concurrency: 1,
+    userSettings,
     signal: stop.signal,
     pollMs: 5,
   }).run();
   const links = { read };
-  const userSettings = new UserSettings(database.settings, {
-    checkEveryMinutes: 60,
-  });
   const follower = new Follower({
     ...database,
     storage,
@@ -83,7 +85,7 @@ export async function setup(
     for (let i = 0; i < 400; i++) {
       const res = await app.request('/api/downloads');
       const rows = downloadSchema.array().parse(await res.json());
-      if (rows.every((r) => r.status === 'done' || r.status === 'failed')) {
+      if (rows.every((r) => r.status !== 'queued' && r.status !== 'running')) {
         return rows;
       }
       await sleep(5);
@@ -91,5 +93,13 @@ export async function setup(
     throw new Error('Downloads did not finish');
   };
   const videos = () => readdir(join(dir, 'videos', 'local')).catch(() => []);
-  return { app, store, send, add, settled, videos };
+  return {
+    app,
+    store,
+    versions: database.versions,
+    send,
+    add,
+    settled,
+    videos,
+  };
 }

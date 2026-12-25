@@ -28,6 +28,8 @@ const { store } = database;
 const storage = new LocalStorage(join(dataDir, 'videos'));
 const links = new YtDlpLinkReader(config.YT_DLP_PATH);
 const userSettings = new UserSettings(database.settings, {
+  activeDownloads: config.MAX_CONCURRENT_DOWNLOADS,
+  view: 'cards',
   checkEveryMinutes: config.CHECK_EVERY_MINUTES,
 });
 const stop = new AbortController();
@@ -70,7 +72,7 @@ const worker =
         }).run(),
         new NameFinder(store, links, stop.signal).run(),
         new SourceChecker({
-          store,
+          ...database,
           links,
           checkEveryMs: config.RECHECK_HOURS * 3_600_000,
           signal: stop.signal,
@@ -82,7 +84,7 @@ const worker =
           checker: new FfmpegVideoChecker(),
           thumbnailer: new FfmpegThumbnailer(),
           tempDir: join(dataDir, 'tmp'),
-          concurrency: config.MAX_CONCURRENT_DOWNLOADS,
+          userSettings,
           signal: stop.signal,
           metrics,
         }).run(),

@@ -1,4 +1,3 @@
-import type { Subscription } from '@streammyreels/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -6,6 +5,7 @@ import { Following } from '../following';
 import { Library } from '../library';
 import { Lists } from '../lists';
 import { Glow } from '../motion';
+import { SourcePage } from '../sources';
 import { useLibraryData } from '../state';
 import { useTheme } from '../theme';
 import { AlertText, usePage } from '../ui';
@@ -19,15 +19,13 @@ export function Home() {
   const { narrow, padding } = usePage();
   const data = useLibraryData();
   const [tab, setTab] = useState<Tab>('videos');
-  const [source, setSource] = useState<Subscription>();
+  const [sourceId, setSourceId] = useState<string>();
+  // Gone once it is deleted.
+  const source = data.subscriptions?.find(({ id }) => id === sourceId);
 
   const open = (next: Tab) => {
-    setSource(undefined);
+    setSourceId(undefined);
     setTab(next);
-  };
-  const show = (subscription: Subscription) => {
-    setSource(subscription);
-    setTab('videos');
   };
   const news = (data.subscriptions ?? []).reduce((n, s) => n + s.unwatched, 0);
   const tabs = <Tabs tab={tab} onChange={open} news={news} />;
@@ -44,14 +42,19 @@ export function Home() {
       ) : null}
       <View style={styles.page}>
         {tab === 'videos' ? (
-          <Library
-            data={data}
+          <Library data={data} onSourceAdded={() => open('following')} />
+        ) : null}
+        {tab === 'following' && source ? (
+          <SourcePage
+            key={source.id}
             source={source}
-            onClearSource={() => setSource(undefined)}
-            onFollowed={() => open('following')}
+            data={data}
+            onBack={() => setSourceId(undefined)}
           />
         ) : null}
-        {tab === 'following' ? <Following data={data} onShow={show} /> : null}
+        {tab === 'following' && !source ? (
+          <Following data={data} onOpen={({ id }) => setSourceId(id)} />
+        ) : null}
         {tab === 'lists' ? <Lists data={data} /> : null}
       </View>
       {narrow ? (

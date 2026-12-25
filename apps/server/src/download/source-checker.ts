@@ -1,11 +1,12 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { DownloadRow, Store } from '@streammyreels/db';
+import type { DownloadRow, Store, VersionStore } from '@streammyreels/db';
 import { log } from '../log.ts';
 import { isGone } from './is-gone.ts';
 import type { LinkReader } from './link-reader.ts';
 
 interface Options {
   store: Store;
+  versions: VersionStore;
   links: LinkReader;
   checkEveryMs: number;
   /** Stops the checker. */
@@ -35,8 +36,8 @@ export class SourceChecker {
 
   /** Returns false if there is nothing to do. */
   async checkNext(lastCheckBefore: Date): Promise<boolean> {
-    const { store, links, signal } = this.#options;
-    const row = await store.nextToRecheck(lastCheckBefore);
+    const { store, versions, links, signal } = this.#options;
+    const row = await versions.nextToRecheck(lastCheckBefore);
     if (!row) return false;
     try {
       const { kind, videos } = await links.read(row.url, signal);
@@ -45,17 +46,17 @@ export class SourceChecker {
         // Something to compare with the next time.
         await store.progress(row.id, { duration: Math.round(duration) });
       } else if (isOtherLength(row, duration)) {
-        await store.addVersion(row);
+        await versions.addVersion(row);
         log('video changed at its source', { id: row.id });
       }
-      await store.finishRecheck(row, false);
+      await versions.finishRecheck(row, false);
     } catch (cause) {
       if (signal.aborted) return false;
       const error = cause instanceof Error ? cause.message : String(cause);
       const gone = isGone(error);
       log('source not readable', { id: row.id, gone, error });
       // Without a clear answer, what is known about the video stays.
-      await store.finishRecheck(row, gone || undefined);
+      await versions.finishRecheck(row, gone || undefined);
     }
     return true;
   }

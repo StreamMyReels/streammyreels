@@ -17,7 +17,11 @@ export function AddVideos(props: Props) {
   const { list, downloads, busy, error, onAdd, onClose } = props;
   const inList = new Set(list.downloadIds);
   const others = downloads.filter(
-    (d) => d.version === null && d.status !== 'failed' && !inList.has(d.id),
+    (d) =>
+      d.version === null &&
+      d.status !== 'failed' &&
+      d.status !== 'ignored' &&
+      !inList.has(d.id),
   );
   return (
     <Sheet title={`Add to ${list.name}`} onClose={onClose}>

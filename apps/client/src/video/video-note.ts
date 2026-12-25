@@ -12,6 +12,7 @@ export function videoNote(item: Download): string {
     ];
     return parts.filter(Boolean).join(', ');
   }
+  if (status === 'ignored') return 'Not downloaded';
   if (status === 'queued') return 'Waiting for its turn';
   const date = new Date(item.createdAt).toLocaleDateString(undefined, {
     dateStyle: 'medium',

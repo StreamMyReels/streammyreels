@@ -1,31 +1,27 @@
-import type { Download, Subscription } from '@streammyreels/shared';
+import type { Download } from '@streammyreels/shared';
 import { useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { removeDownload } from '../api';
 import type { LibraryData } from '../state';
-import { AlertText, Button, Empty, Label, useAction, usePage } from '../ui';
+import { AlertText, Empty, Label, useAction, usePage } from '../ui';
 import { Player } from '../video';
 import { AddForm } from './AddForm';
 import { VideoCard } from './VideoCard';
 
 interface Props {
   data: LibraryData;
-  /** Shows only the videos of this channel or playlist. */
-  source: Subscription | undefined;
-  onClearSource: () => void;
-  onFollowed: () => void;
+  /** Runs when the link of a channel or playlist was added. */
+  onSourceAdded: () => void;
 }
 
-/** Add a link, play a video, and see all downloads. */
-export function Library({ data, source, onClearSource, onFollowed }: Props) {
+/** Add a link, play a video, and see all single videos. */
+export function Library({ data, onSourceAdded }: Props) {
   const { padding, gap, columns, cardWidth } = usePage();
   const list = useRef<FlatList<Download>>(null);
   const [playing, setPlaying] = useState<Download>();
   const { error, run } = useAction();
   const { downloads, lists = [], refresh } = data;
-  const shown = source
-    ? downloads?.filter((d) => d.subscriptionId === source.id)
-    : downloads;
+  const shown = downloads?.filter((d) => !d.subscriptionId);
 
   const play = (item: Download) => {
     setPlaying(item);
@@ -51,19 +47,8 @@ export function Library({ data, source, onClearSource, onFollowed }: Props) {
       {...(columns > 1 && { columnWrapperStyle: { gap } })}
       ListHeaderComponent={
         <View style={styles.intro}>
-          <View style={styles.title}>
-            <Label kind="title">{source ? source.title : 'Your videos'}</Label>
-            {source ? (
-              <Button
-                kind="outline"
-                label="Show all videos"
-                onPress={onClearSource}
-              />
-            ) : null}
-          </View>
-          {source ? null : (
-            <AddForm onAdded={refresh} onFollowed={onFollowed} />
-          )}
+          <Label kind="title">Your videos</Label>
+          <AddForm onAdded={refresh} onSourceAdded={onSourceAdded} />
           <AlertText text={error} />
           {playing ? (
             <Player
@@ -80,11 +65,7 @@ export function Library({ data, source, onClearSource, onFollowed }: Props) {
         downloads ? (
           <Empty
             title="No videos yet"
-            hint={
-              source
-                ? 'They appear here as soon as they are found.'
-                : 'Paste a link above to download your first one.'
-            }
+            hint="Paste a link above to download your first one."
           />
         ) : undefined
       }
@@ -107,11 +88,4 @@ export function Library({ data, source, onClearSource, onFollowed }: Props) {
 
 const styles = StyleSheet.create({
   intro: { gap: 18, paddingBottom: 6 },
-  title: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-  },
 });

@@ -1,5 +1,5 @@
 {
-  "id": "fe1d7341-b156-4525-aa71-0a89b0b1eb89",
+  "id": "dde00c75-014f-4762-8cc6-b61203027fe4",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -207,7 +207,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -484,12 +484,18 @@
           "primaryKey": false,
           "notNull": false
         },
-        "videos": {
-          "name": "videos",
-          "type": "integer",
+        "followed": {
+          "name": "followed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paused": {
+          "name": "paused",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": 0
+          "default": false
         },
         "error": {
           "name": "error",

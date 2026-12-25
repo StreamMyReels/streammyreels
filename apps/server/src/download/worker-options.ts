@@ -1,5 +1,6 @@
 import type { Store } from '@streammyreels/db';
 import type { Metrics } from '../metrics/index.ts';
+import type { UserSettings } from '../settings/index.ts';
 import type { Storage } from '../storage/index.ts';
 import type { Downloader } from './downloader.ts';
 import type { Thumbnailer } from './thumbnailer.ts';
@@ -12,7 +13,8 @@ export interface WorkerOptions {
   checker: VideoChecker;
   thumbnailer: Thumbnailer;
   tempDir: string;
-  concurrency: number;
+  /** Say how many downloads of a user run at the same time. */
+  userSettings: UserSettings;
   /** Stops the worker. */
   signal: AbortSignal;
   pollMs?: number;

@@ -8,7 +8,9 @@ export const envSchema = z.object({
     .min(1)
     .max(20)
     .default(2)
-    .describe('Downloads running at the same time, from 1 to 20.'),
+    .describe(
+      'Downloads running at the same time, from 1 to 20, until you choose another number in the app.',
+    ),
   CHECK_EVERY_MINUTES: z.coerce
     .number()
     .int()
@@ -69,7 +71,7 @@ export const envSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Address of a web client served from somewhere else, as in development.',
+      'Addresses of web clients served from somewhere else, as in development, with commas between them.',
     ),
 });
 export type Config = z.infer<typeof envSchema>;

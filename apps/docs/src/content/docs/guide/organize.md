@@ -1,44 +1,66 @@
 ---
 title: Channels, playlists and lists
-description: Follow channels and playlists, and put videos in lists of your own.
+description: Keep channels and playlists in a place of their own, and put videos in your own lists.
 ---
 
-## Follow a channel or playlist
+## Add a channel or playlist
+
+A channel or playlist never mixes with your single videos. It has a place of its own in the
+**Channels** tab, with all its videos and their versions.
 
 Paste its link in the **Videos** tab and select **Inspect**. The app shows what the link holds, and
 downloads nothing yet. Then either:
 
-- select the videos you want, and **Download** them
+- select the videos you want, and **Download** them; the others stay listed as ignored
 - **Follow** it: this downloads its videos, and new ones when they come out
 
-You can also paste the link in the **Following** tab, which asks only how many videos to keep.
+You can also paste the link in the **Channels** tab, which asks only how many videos to keep.
 
 **Download** beside the link skips this step and gets everything there is now. With more than 50 videos
-the app shows them first. A link to a video inside a playlist downloads only that video, and **Inspect**
-shows the whole playlist.
+the app shows them first. A link to a video inside a playlist downloads only that video, as a single
+one, and **Inspect** shows the whole playlist.
 
-What you follow is in the **Following** tab. A pink dot on the tab means that there are videos you
-have not watched yet. The app looks for new videos every hour. Select the sliders at the
-top to open **Settings** and choose another time, from 15 minutes to a week, or select **Check now**.
+## Look inside
+
+Select a channel or playlist to open it. The two buttons at the top show its videos as cards or as a
+list. The app remembers your choice, which is also in the **Settings**.
+
+**Ignored** videos are only listed, and take up no space. They come after the others, and stay ignored
+until you select **Download** on them. A video that you remove becomes an ignored one too.
+
+## Pause, change or delete
+
+| Button           | What it does                                                                |
+| ---------------- | --------------------------------------------------------------------------- |
+| Pause            | Waiting videos stay waiting. One that runs now still finishes               |
+| Options: Updates | When paused, no new videos or versions arrive                               |
+| Options: Keep    | How many videos are kept, while updates are on                              |
+| Delete           | Deletes the channel or playlist with all its videos and all their versions  |
+
+**Delete** also removes its videos from your lists, and copies of videos that no longer exist at the
+source. The app asks before it does this. A single video with the same link is not part of it, and
+stays.
+
+A pink dot on the tab means that there are videos you have not watched yet. The app looks for new
+videos every hour. Select the sliders at the top to open **Settings** and choose another time, from 15
+minutes to a week, or select **Check now**. In the settings you also choose how many downloads run at
+the same time.
 
 ## How many videos are kept
 
-A channel keeps its newest 10 videos unless you choose another number. Select **Keeps 10** on its
-card to change it. When a new video arrives, the oldest one is removed from your disk.
+A followed channel keeps its newest 10 videos unless you choose another number. When a new video
+arrives, the oldest one is removed from your disk.
 
 These videos always stay:
 
 - videos in one of your lists
 - videos that the site has deleted, and old versions: yours may be the only copy
 - all videos, if you choose **All**
-- all videos of a channel you unfollow
-
-A video that you remove yourself does not come back.
 
 ## When a video changes at its source
 
-Once a day, the app looks at the source of every video in your library, also of the ones you added
-yourself. You can change how often in the [settings](/reference/settings/).
+Once a day, the app looks at the source of your single videos, and of those in channels and playlists
+whose updates are on. You can change how often in the [settings](/reference/settings/).
 
 | At the source          | In your library                                                     |
 | ---------------------- | ------------------------------------------------------------------- |

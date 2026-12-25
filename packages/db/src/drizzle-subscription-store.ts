@@ -1,17 +1,19 @@
-import type { CreateSubscription } from '@streammyreels/shared';
+import type { UpdateSubscription } from '@streammyreels/shared';
 import {
   and,
   asc,
-  count,
   eq,
   getTableColumns,
   isNull,
   lt,
+  ne,
   or,
+  type SQL,
   sql,
 } from 'drizzle-orm';
 import type { SqliteRemoteDatabase } from 'drizzle-orm/sqlite-proxy';
 import type { DownloadRow } from './download-row.ts';
+import type { NewSubscription } from './new-subscription.ts';
 import type * as schema from './sqlite.ts';
 import type { SubscriptionRow } from './subscription-row.ts';
 import type { SubscriptionStore } from './subscription-store.ts';
@@ -33,7 +35,7 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
 
   async add(
     ownerId: string,
-    subscription: CreateSubscription,
+    subscription: NewSubscription,
   ): Promise<SubscriptionRow | undefined> {
     const [row] = await this.#db
       .insert(this.#tables.subscriptions)
@@ -48,62 +50,87 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
     return row;
   }
 
+  async find(
+    ownerId: string,
+    url: string,
+  ): Promise<SubscriptionRow | undefined> {
+    const { subscriptions } = this.#tables;
+    const [row] = await this.#db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(eq(subscriptions.ownerId, ownerId), eq(subscriptions.url, url)),
+      );
+    return row;
+  }
+
   async list(ownerId: string): Promise<SubscriptionSummary[]> {
-    const { downloads, subscriptions, subscriptionVideos } = this.#tables;
+    const { downloads, subscriptions } = this.#tables;
     const rows = await this.#db
       .select()
       .from(subscriptions)
       .where(eq(subscriptions.ownerId, ownerId))
       .orderBy(asc(subscriptions.title));
-    // By link, so that videos which were in the library before count too.
+    const { url, status, watchedAt, version, subscriptionId } = downloads;
+    const done = sql`${status} = 'done'`;
+    // By link: while a video is replaced, the old one has no number yet.
+    const links = (which: SQL) =>
+      sql<number>`count(distinct case when ${which} then ${url} end)`;
     const counts = await this.#db
       .select({
-        id: subscriptionVideos.subscriptionId,
-        downloaded: count(),
-        unwatched: sql<number>`sum(case when ${downloads.watchedAt} is null then 1 else 0 end)`,
+        id: subscriptionId,
+        videos: links(sql`${status} <> 'ignored'`),
+        ignored: links(sql`${status} = 'ignored'`),
+        downloaded: links(done),
+        unwatched: links(sql`${done} and ${watchedAt} is null`),
       })
-      .from(subscriptionVideos)
-      .innerJoin(
-        downloads,
-        and(
-          eq(downloads.url, subscriptionVideos.url),
-          eq(downloads.ownerId, ownerId),
-          eq(downloads.status, 'done'),
-          isNull(downloads.version),
-        ),
-      )
-      .groupBy(subscriptionVideos.subscriptionId);
+      .from(downloads)
+      .where(and(eq(downloads.ownerId, ownerId), isNull(version)))
+      .groupBy(subscriptionId);
     const byId = new Map(counts.map((row) => [row.id, row]));
     return rows.map((row) => {
-      const downloaded = Number(byId.get(row.id)?.downloaded ?? 0);
-      const unwatched = Number(byId.get(row.id)?.unwatched ?? 0);
-      // The library may have more: videos in lists, or gone from the site.
-      const videos = Math.max(row.videos, downloaded);
-      return { ...row, videos, downloaded, unwatched };
+      const found = byId.get(row.id);
+      return {
+        ...row,
+        videos: Number(found?.videos ?? 0),
+        ignored: Number(found?.ignored ?? 0),
+        downloaded: Number(found?.downloaded ?? 0),
+        unwatched: Number(found?.unwatched ?? 0),
+      };
     });
   }
 
-  async setKeep(
+  async update(
     ownerId: string,
     id: string,
-    keep: number | null,
+    changes: UpdateSubscription,
   ): Promise<boolean> {
     const { subscriptions } = this.#tables;
     const rows = await this.#db
       .update(subscriptions)
-      .set({ keep, checkedAt: null })
+      .set({ ...changes, checkedAt: null })
       .where(this.#owned(ownerId, id))
       .returning({ id: subscriptions.id });
     return rows.length > 0;
   }
 
-  async remove(ownerId: string, id: string): Promise<boolean> {
-    const { subscriptions } = this.#tables;
+  async remove(
+    ownerId: string,
+    id: string,
+  ): Promise<DownloadRow[] | undefined> {
+    const { downloads, subscriptions } = this.#tables;
+    const removed = await this.#db
+      .delete(downloads)
+      .where(
+        and(eq(downloads.ownerId, ownerId), eq(downloads.subscriptionId, id)),
+      )
+      .returning();
+    // This also takes what was added just now, which has no file yet.
     const rows = await this.#db
       .delete(subscriptions)
       .where(this.#owned(ownerId, id))
       .returning({ id: subscriptions.id });
-    return rows.length > 0;
+    return rows.length > 0 ? removed : undefined;
   }
 
   async requestCheck(ownerId: string): Promise<void> {
@@ -118,7 +145,8 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
     const { subscriptions } = this.#tables;
     const rows = await this.#db
       .selectDistinct({ ownerId: subscriptions.ownerId })
-      .from(subscriptions);
+      .from(subscriptions)
+      .where(eq(subscriptions.followed, true));
     return rows.map((row) => row.ownerId);
   }
 
@@ -132,7 +160,13 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
     const [row] = await this.#db
       .select()
       .from(subscriptions)
-      .where(and(eq(subscriptions.ownerId, ownerId), due))
+      .where(
+        and(
+          eq(subscriptions.ownerId, ownerId),
+          eq(subscriptions.followed, true),
+          due,
+        ),
+      )
       // The databases disagree on where null sorts.
       .orderBy(
         sql`case when ${checkedAt} is null then 0 else 1 end`,
@@ -143,14 +177,11 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
     return row;
   }
 
-  async finishCheck(
-    id: string,
-    result: { videos: number } | { error: string },
-  ): Promise<void> {
+  async finishCheck(id: string, error: string | null): Promise<void> {
     const { subscriptions } = this.#tables;
     await this.#db
       .update(subscriptions)
-      .set({ error: null, ...result, checkedAt: new Date() })
+      .set({ error, checkedAt: new Date() })
       .where(eq(subscriptions.id, id));
   }
 
@@ -164,11 +195,14 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
   }
 
   async addKnownVideos(id: string, urls: string[]): Promise<void> {
-    if (urls.length === 0) return;
-    await this.#db
-      .insert(this.#tables.subscriptionVideos)
-      .values(urls.map((url) => ({ subscriptionId: id, url })))
-      .onConflictDoNothing();
+    // A statement takes a limited number of values.
+    for (let i = 0; i < urls.length; i += 5000) {
+      const part = urls.slice(i, i + 5000);
+      await this.#db
+        .insert(this.#tables.subscriptionVideos)
+        .values(part.map((url) => ({ subscriptionId: id, url })))
+        .onConflictDoNothing();
+    }
   }
 
   async forgetVideo(id: string, url: string): Promise<void> {
@@ -195,6 +229,7 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
           isNull(listItems.listId),
           isNull(downloads.version),
           isNull(downloads.goneAt),
+          ne(downloads.status, 'ignored'),
         ),
       );
   }

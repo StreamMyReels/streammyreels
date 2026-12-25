@@ -15,7 +15,7 @@ test('old versions are kept and numbered, and deleted videos marked', async (t) 
     const videos = [{ url, title: 'A title', duration }];
     return { url, kind: 'video', title: 'A title', videos };
   };
-  const { store, add, settled } = await setup(
+  const { store, versions, add, settled } = await setup(
     t,
     async (link, folder, signal, onProgress) => {
       if (broken) throw new Error('ERROR: broken');
@@ -25,6 +25,7 @@ test('old versions are kept and numbered, and deleted videos marked', async (t) 
   );
   const checker = new SourceChecker({
     store,
+    versions,
     links: { read },
     checkEveryMs: 0,
     signal: new AbortController().signal,

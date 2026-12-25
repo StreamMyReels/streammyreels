@@ -8,7 +8,9 @@ import { lookUp } from '../api';
 import { AlertText, Button, Card, Field, Label, useAction } from '../ui';
 import { FollowOffer } from './FollowOffer';
 
-type Found = Omit<CreateSubscription, 'keep'> & { count: number };
+type Found = Pick<CreateSubscription, 'url' | 'kind' | 'title'> & {
+  count: number;
+};
 
 /** Takes the link to a channel or playlist, to follow it. */
 export function FollowForm({

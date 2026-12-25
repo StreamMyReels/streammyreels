@@ -1,15 +1,18 @@
-import type { Settings } from '@streammyreels/shared';
+import type { Settings, UpdateSettings } from '@streammyreels/shared';
 import { useEffect, useState } from 'react';
 import { changeSettings, getSettings } from '../api';
-import { AlertText, Label, Sheet, useAction } from '../ui';
-import { CheckEvery } from './CheckEvery';
+import { AlertText, Choices, Label, Sheet, useAction } from '../ui';
+import { describeMinutes } from './describe-minutes';
 
-interface Props {
-  onClose: () => void;
-}
+const MINUTES = [15, 30, 60, 180, 360, 720, 1440, 10080];
+const DOWNLOADS = [1, 2, 3, 5, 10, 20];
+
+/** The server may have been set to a value that is not among the choices. */
+const withCurrent = (choices: number[], current: number) =>
+  [...new Set([...choices, current])].sort((a, b) => a - b);
 
 /** The settings of the user. Each change is saved at once. */
-export function SettingsSheet({ onClose }: Props) {
+export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [settings, setSettings] = useState<Settings>();
   const { error, run, setError } = useAction();
 
@@ -19,13 +22,41 @@ export function SettingsSheet({ onClose }: Props) {
       .catch((cause: Error) => setError(cause.message));
   }, [setError]);
 
-  const change = (checkEveryMinutes: number) =>
-    run(async () => setSettings(await changeSettings({ checkEveryMinutes })));
+  const change = (changes: UpdateSettings) =>
+    run(async () => setSettings(await changeSettings(changes)));
 
   return (
     <Sheet title="Settings" onClose={onClose}>
       {settings ? (
-        <CheckEvery minutes={settings.checkEveryMinutes} onChange={change} />
+        <>
+          <Choices
+            label="Downloads at the same time"
+            value={settings.activeDownloads}
+            options={withCurrent(DOWNLOADS, settings.activeDownloads).map(
+              (value) => ({ value, name: String(value) }),
+            )}
+            hint="With a lower number, those that run now still finish."
+            onChange={(activeDownloads) => change({ activeDownloads })}
+          />
+          <Choices
+            label="Show channels and playlists as"
+            value={settings.view}
+            options={[
+              { value: 'cards', name: 'Cards' },
+              { value: 'list', name: 'List' },
+            ]}
+            onChange={(view) => change({ view })}
+          />
+          <Choices
+            label="Look for new videos every"
+            value={settings.checkEveryMinutes}
+            options={withCurrent(MINUTES, settings.checkEveryMinutes).map(
+              (value) => ({ value, name: describeMinutes(value) }),
+            )}
+            hint="For all channels and playlists that you follow. Check now in the Channels tab looks right away."
+            onChange={(checkEveryMinutes) => change({ checkEveryMinutes })}
+          />
+        </>
       ) : error ? null : (
         <Label tone="muted">Loading…</Label>
       )}

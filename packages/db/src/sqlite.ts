@@ -19,7 +19,10 @@ export const subscriptions = sqliteTable(
     kind: text({ enum: sourceKinds }).notNull(),
     title: text().notNull(),
     keep: integer(),
-    videos: integer().notNull().default(0),
+    /** Whether to look for new videos and versions. */
+    followed: integer({ mode: 'boolean' }).notNull(),
+    /** Whether its downloads wait. */
+    paused: integer({ mode: 'boolean' }).notNull().default(false),
     error: text(),
     checkedAt: integer('checked_at', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
@@ -40,8 +43,9 @@ export const downloads = sqliteTable(
     secondsLeft: integer('seconds_left'),
     channel: text(),
     duration: integer(),
+    /** Empty for a single video. */
     subscriptionId: text('subscription_id').references(() => subscriptions.id, {
-      onDelete: 'set null',
+      onDelete: 'cascade',
     }),
     watchedAt: integer('watched_at', { mode: 'timestamp_ms' }),
     /** Empty for the latest version. */
