@@ -76,7 +76,7 @@ export class Follower {
       );
     }
     if (keep !== null) {
-      await this.#removeOlder(row, new Set(wanted.map((video) => video.url)));
+      await this.#removeOlder(row, keep, wanted);
     }
     return wanted.length;
   }
@@ -85,22 +85,29 @@ export class Follower {
    * Removes videos that newer ones pushed out. Those that the site no longer
    * has stay: this may be the only copy.
    */
-  async #removeOlder(row: SubscriptionRow, wanted: Set<string>): Promise<void> {
+  async #removeOlder(
+    row: SubscriptionRow,
+    keep: number,
+    newest: { url: string }[],
+  ): Promise<void> {
     const { store, storage, subscriptions, links, signal } = this.#options;
     const { id, url } = row;
+    let wanted = new Set(newest.map((video) => video.url));
     const older = async () =>
       (await subscriptions.looseDownloads(id)).filter(
         (download) => !wanted.has(download.url),
       );
     if ((await older()).length === 0) return;
     const { videos } = await links.read(url, signal);
+    // From the same answer, as the first one may have been incomplete.
+    wanted = new Set(videos.slice(0, keep).map((video) => video.url));
     const onSite = new Set(videos.map((video) => video.url));
     if (!(await subscriptions.isCurrent(row))) return;
     // Asked again: reading takes a while, and some may be in a list by now.
     for (const download of await older()) {
       if (!onSite.has(download.url)) continue;
       const removed = await store.remove(download.ownerId, download.id);
-      if (removed?.storageKey) await removeVideo(storage, removed.storageKey);
+      for (const key of removed ?? []) await removeVideo(storage, key);
       // It may come back when the user keeps more.
       await subscriptions.forgetVideo(id, download.url);
     }

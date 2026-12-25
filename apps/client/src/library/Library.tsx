@@ -1,9 +1,9 @@
 import type { Download } from '@streammyreels/shared';
 import { useRef, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { type FlatList, StyleSheet, View } from 'react-native';
 import { removeDownload } from '../api';
 import type { LibraryData } from '../state';
-import { AlertText, Empty, Label, useAction, usePage } from '../ui';
+import { AlertText, Empty, Grid, Label, useAction, usePage } from '../ui';
 import { Player } from '../video';
 import { AddForm } from './AddForm';
 import { VideoCard } from './VideoCard';
@@ -17,7 +17,7 @@ interface Props {
 /** Add a link, play a video, and see all single videos. */
 export function Library({ data, onSourceAdded }: Props) {
   const { padding, gap, columns, cardWidth } = usePage();
-  const list = useRef<FlatList<Download>>(null);
+  const list = useRef<FlatList<Download[]>>(null);
   const [playing, setPlaying] = useState<Download>();
   const { error, run } = useAction();
   const { downloads, lists = [], refresh } = data;
@@ -35,17 +35,13 @@ export function Library({ data, onSourceAdded }: Props) {
     });
 
   return (
-    <FlatList
-      // The number of columns cannot change while a list is shown.
-      key={columns}
+    <Grid
       ref={list}
-      data={shown ?? []}
-      extraData={[lists, playing]}
-      numColumns={columns}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={{ padding, gap }}
-      {...(columns > 1 && { columnWrapperStyle: { gap } })}
-      ListHeaderComponent={
+      items={shown ?? []}
+      columns={columns}
+      padding={padding}
+      gap={gap}
+      header={
         <View style={styles.intro}>
           <Label kind="title">Your videos</Label>
           <AddForm onAdded={refresh} onSourceAdded={onSourceAdded} />
@@ -61,7 +57,7 @@ export function Library({ data, onSourceAdded }: Props) {
           ) : null}
         </View>
       }
-      ListEmptyComponent={
+      empty={
         downloads ? (
           <Empty
             title="No videos yet"
@@ -69,7 +65,7 @@ export function Library({ data, onSourceAdded }: Props) {
           />
         ) : undefined
       }
-      renderItem={({ item, index }) => (
+      renderItem={(item, index) => (
         <View style={{ width: cardWidth }}>
           <VideoCard
             item={item}

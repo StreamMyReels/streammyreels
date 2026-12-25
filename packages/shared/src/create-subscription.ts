@@ -5,7 +5,7 @@ import { webLink } from './web-link.ts';
 const videos = z
   .object({ url: webLink, title: z.string().max(1000).nullable() })
   .array()
-  .max(20_000);
+  .max(5000);
 
 export const createSubscriptionSchema = z.object({
   url: webLink.describe('Link to the channel or playlist.'),

@@ -60,7 +60,7 @@ for (const [name, open] of Object.entries(databases)) {
       assert.deepEqual(await store.list('b'), []);
       assert.equal(await store.get('b', id), undefined);
       assert.equal(await store.remove('b', id), undefined);
-      assert.equal((await store.remove('a', id))?.id, id);
+      assert.deepEqual(await store.remove('a', id), []);
       assert.equal(
         await store.finish(id, { status: 'failed', error: 'x' }),
         false,
@@ -205,6 +205,36 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(await watching.savePosition('a', id, 9), false);
       await transcripts.save(old, [{ start: 0, text: 'late' }]);
       assert.equal(await transcripts.get('a', id), undefined);
+    }),
+  );
+
+  test(
+    `${name}: a deleted single video does not come back`,
+    withStore(async (store, { versions }) => {
+      const { id } = await store.add('a', 'https://e.com/1');
+      const done = { status: 'done', title: 'T' } as const;
+      await store.finish(id, { ...done, storageKey: 'old' });
+      const row = await store.get('a', id);
+      assert.ok(row);
+      await versions.addVersion(row);
+      const next = (await store.list('a')).find((r) => r.id !== id);
+      assert.ok(next);
+      assert.deepEqual(await store.remove('a', id), ['old']);
+      assert.deepEqual(await store.list('a'), []);
+      // A version that is already there does not go with the one before it.
+      const first = await store.add('a', 'https://e.com/2');
+      await store.finish(first.id, { ...done, storageKey: 'v1' });
+      const before = await store.get('a', first.id);
+      assert.ok(before);
+      await versions.addVersion(before);
+      const second = (await store.list('a')).find((r) => r.id !== first.id);
+      assert.ok(second);
+      await store.finish(second.id, { ...done, storageKey: 'v2' });
+      assert.deepEqual(await store.remove('a', first.id), ['v1']);
+      assert.deepEqual(
+        (await store.list('a')).map((r) => r.id),
+        [second.id],
+      );
     }),
   );
 

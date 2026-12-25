@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { downloadSchema, healthSchema } from '@streammyreels/shared';
+import { Hono } from 'hono';
+import { hostCheck } from '../src/api/host-check.ts';
 import { parseRange } from '../src/api/parse-range.ts';
 import { loadConfig } from '../src/config.ts';
 import { fakeDownload, setup } from './setup.ts';
@@ -109,4 +111,25 @@ test('ranges', () => {
 test('config has defaults and rejects an unknown role', () => {
   assert.equal(loadConfig({}).ROLE, 'all');
   assert.throws(() => loadConfig({ ROLE: 'boss' }));
+});
+
+test('only answers to names that no other website can take', async (t) => {
+  const { app } = await setup(t);
+  const status = async (host: string) =>
+    (await app.request(`http://${host}/api/health`)).status;
+  for (const host of ['localhost:9000', '192.168.1.20', '[::1]', 'nas.local']) {
+    assert.equal(await status(host), 200, host);
+  }
+  assert.equal(await status('evil.example.com'), 403);
+  assert.equal(await status('localhost.example.com'), 403);
+  const own = new Hono().use(hostCheck('a.example.com, Videos.example.com'));
+  own.get('/', (c) => c.text('ok'));
+  assert.equal((await own.request('http://videos.example.com/')).status, 200);
+  assert.equal((await own.request('http://b.example.com/')).status, 403);
+});
+
+test('refuses more than it could ever need', async (t) => {
+  const { send } = await setup(t);
+  const url = `https://example.com/${'a'.repeat(5 * 1024 * 1024)}`;
+  assert.equal((await send('POST', '/downloads', { url })).status, 413);
 });

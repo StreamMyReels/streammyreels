@@ -44,9 +44,9 @@ export function downloadRoutes({
         (row.status === 'done' || !row.replacesId);
       const removed = listed
         ? await ignored.add(row)
-        : [(await store.remove(OWNER, row.id))?.storageKey];
+        : await store.remove(OWNER, row.id);
       if (!removed) continue;
-      for (const key of removed) if (key) await removeVideo(storage, key);
+      for (const key of removed) await removeVideo(storage, key);
       return c.body(null, 204);
     }
     return c.json({ error: 'Not found' }, 404);

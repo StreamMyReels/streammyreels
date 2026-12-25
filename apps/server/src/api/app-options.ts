@@ -6,7 +6,7 @@ import type { UserSettings } from '../settings/index.ts';
 import type { Storage } from '../storage/index.ts';
 
 export interface AppOptions
-  extends Pick<Config, 'WEB_DIR' | 'CORS_ORIGIN'>,
+  extends Pick<Config, 'WEB_DIR' | 'CORS_ORIGIN' | 'ALLOWED_HOSTS'>,
     Pick<
       Database,
       | 'store'

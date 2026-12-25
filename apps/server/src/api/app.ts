@@ -1,9 +1,11 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import type { Health } from '@streammyreels/shared';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type { AppOptions } from './app-options.ts';
 import { downloadRoutes } from './download-routes.ts';
+import { hostCheck } from './host-check.ts';
 import { listRoutes } from './list-routes.ts';
 import { lookupRoutes } from './lookup-routes.ts';
 import { mediaRoutes } from './media-routes.ts';
@@ -12,8 +14,11 @@ import { settingsRoutes } from './settings-routes.ts';
 import { subscriptionRoutes } from './subscription-routes.ts';
 import { watchRoutes } from './watch-routes.ts';
 
+/** Enough for a channel with as many videos as the app reads. */
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
+
 export function createApp(options: AppOptions): Hono {
-  const { metrics, WEB_DIR, CORS_ORIGIN } = options;
+  const { metrics, WEB_DIR, CORS_ORIGIN, ALLOWED_HOSTS } = options;
   const app = new Hono();
   if (metrics) {
     app.use(async (c, next) => {
@@ -23,7 +28,16 @@ export function createApp(options: AppOptions): Hono {
       metrics.onRequest(c.req.method, c.req.path, c.res.status, seconds);
     });
   }
+  app.use(hostCheck(ALLOWED_HOSTS));
   if (CORS_ORIGIN) app.use('/api/*', cors({ origin: CORS_ORIGIN.split(',') }));
+
+  app.use(
+    '/api/*',
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) => c.json({ error: 'Too much at once' }, 413),
+    }),
+  );
 
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
   app.route('/api/downloads', downloadRoutes(options));

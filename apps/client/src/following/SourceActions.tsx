@@ -26,6 +26,8 @@ const states = [
 export function SourceActions({ item, onChanged }: Props) {
   const { id, title, kind, paused, followed, keep } = item;
   const [open, setOpen] = useState<'options' | 'delete'>();
+  /** A smaller number to keep, until the user is sure. */
+  const [fewer, setFewer] = useState<number>();
   const { busy, error, run } = useAction();
   const close = () => setOpen(undefined);
   const change = (changes: UpdateSubscription) =>
@@ -33,6 +35,10 @@ export function SourceActions({ item, onChanged }: Props) {
       await updateSubscription(id, changes);
       await onChanged();
     });
+  const changeKeep = (number: number | null) => {
+    if (number !== null && (keep === null || number < keep)) setFewer(number);
+    else change({ keep: number });
+  };
   return (
     <View style={styles.actions}>
       <Button
@@ -54,7 +60,7 @@ export function SourceActions({ item, onChanged }: Props) {
         describe={`Delete ${title}`}
         onPress={() => setOpen('delete')}
       />
-      {open === 'options' ? (
+      {open === 'options' && fewer === undefined ? (
         <Sheet title={title} onClose={close}>
           <Choices
             label="Downloads"
@@ -70,14 +76,26 @@ export function SourceActions({ item, onChanged }: Props) {
             hint="Updates bring new videos, and new versions of those that changed."
             onChange={(on) => change({ followed: on })}
           />
-          {followed ? (
-            <KeepPicker
-              keep={keep}
-              onChange={(number) => change({ keep: number })}
-            />
-          ) : null}
+          {followed ? <KeepPicker keep={keep} onChange={changeKeep} /> : null}
           <AlertText text={error} />
         </Sheet>
+      ) : null}
+      {fewer !== undefined ? (
+        <ConfirmSheet
+          title="Delete older videos?"
+          text={`Only the newest ${fewer} of ${title} stay, and those that you put in a list, chose yourself, or that no longer exist at the source. The next check deletes the others.`}
+          action="Delete older"
+          busy={busy}
+          error={error}
+          onConfirm={() =>
+            run(async () => {
+              await updateSubscription(id, { keep: fewer });
+              setFewer(undefined);
+              await onChanged();
+            })
+          }
+          onClose={() => setFewer(undefined)}
+        />
       ) : null}
       {open === 'delete' ? (
         <ConfirmSheet

@@ -16,8 +16,11 @@ export interface Store {
   /** Newest first. */
   list(ownerId: string): Promise<DownloadRow[]>;
   get(ownerId: string, id: string): Promise<DownloadRow | undefined>;
-  /** Returns what it removed. */
-  remove(ownerId: string, id: string): Promise<DownloadRow | undefined>;
+  /**
+   * Also stops a newer version that is not there yet. Returns the files that
+   * are left to delete, or nothing if there is no such download.
+   */
+  remove(ownerId: string, id: string): Promise<string[] | undefined>;
   /** Everyone who has queued downloads that are not paused. */
   waitingOwners(): Promise<string[]>;
   /** Takes the oldest queued download of an owner. Safe with several callers. */

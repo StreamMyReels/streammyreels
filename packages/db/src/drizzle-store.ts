@@ -109,13 +109,24 @@ export class DrizzleStore implements Store {
     return row;
   }
 
-  async remove(ownerId: string, id: string): Promise<DownloadRow | undefined> {
+  async remove(ownerId: string, id: string): Promise<string[] | undefined> {
     const downloads = this.#downloads;
     const [row] = await this.#db
       .delete(downloads)
       .where(this.#owned(ownerId, id))
       .returning();
-    return row;
+    if (!row) return undefined;
+    // It would bring the video back. One that is done is a video of its own.
+    await this.#db
+      .delete(downloads)
+      .where(
+        and(
+          eq(downloads.ownerId, ownerId),
+          eq(downloads.replacesId, id),
+          ne(downloads.status, 'done'),
+        ),
+      );
+    return row.storageKey ? [row.storageKey] : [];
   }
 
   async waitingOwners(): Promise<string[]> {

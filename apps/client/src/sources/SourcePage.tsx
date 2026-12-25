@@ -1,11 +1,19 @@
 import type { Download, Subscription } from '@streammyreels/shared';
 import { useRef, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { type FlatList, StyleSheet, View } from 'react-native';
 import { changeSettings, queueDownload, removeDownload } from '../api';
 import { SourceActions, SourceState } from '../following';
 import { VideoCard, VideoRow } from '../library';
 import type { LibraryData } from '../state';
-import { AlertText, Button, Empty, Label, useAction, usePage } from '../ui';
+import {
+  AlertText,
+  Button,
+  Empty,
+  Grid,
+  Label,
+  useAction,
+  usePage,
+} from '../ui';
 import { Player } from '../video';
 import { ViewSwitch } from './ViewSwitch';
 
@@ -18,7 +26,7 @@ interface Props {
 /** A channel or playlist with all that is inside, as cards or as a list. */
 export function SourcePage({ source, data, onBack }: Props) {
   const { padding, gap, columns: cardColumns, cardWidth } = usePage();
-  const list = useRef<FlatList<Download>>(null);
+  const list = useRef<FlatList<Download[]>>(null);
   const [playing, setPlaying] = useState<Download>();
   const { error, run } = useAction();
   const { downloads = [], lists = [], settings, refresh } = data;
@@ -47,17 +55,13 @@ export function SourcePage({ source, data, onBack }: Props) {
     });
 
   return (
-    <FlatList
-      // The number of columns cannot change while a list is shown.
-      key={`${view}${columns}`}
+    <Grid
       ref={list}
-      data={shown}
-      extraData={[lists, playing]}
-      numColumns={columns}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={{ padding, gap: view === 'cards' ? gap : 8 }}
-      {...(columns > 1 && { columnWrapperStyle: { gap } })}
-      ListHeaderComponent={
+      items={shown}
+      columns={columns}
+      padding={padding}
+      gap={view === 'cards' ? gap : 8}
+      header={
         <View style={styles.intro}>
           <View style={styles.row}>
             <Button
@@ -89,13 +93,13 @@ export function SourcePage({ source, data, onBack }: Props) {
           ) : null}
         </View>
       }
-      ListEmptyComponent={
+      empty={
         <Empty
           title="No videos yet"
           hint="They appear here as soon as they are found."
         />
       }
-      renderItem={({ item, index }) => (
+      renderItem={(item, index) => (
         <View style={view === 'cards' && { width: cardWidth }}>
           <Video
             item={item}
