@@ -1,3 +1,4 @@
+import { simpleText } from '@streammyreels/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme';
@@ -5,7 +6,6 @@ import { Button, Field } from '../ui';
 import { ChoiceRow } from './ChoiceRow';
 import type { Choice } from './choice';
 import { RowList } from './RowList';
-import { simpleText } from './simple-text';
 
 /** A longer list gets a search field. */
 const MANY = 10;

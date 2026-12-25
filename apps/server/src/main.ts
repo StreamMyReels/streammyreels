@@ -12,6 +12,7 @@ import {
   Worker,
   YtDlpDownloader,
   YtDlpLinkReader,
+  YtDlpTranscriptReader,
 } from './download/index.ts';
 import { log } from './log.ts';
 import { PrometheusMetrics, serveMetrics } from './metrics/index.ts';
@@ -83,6 +84,8 @@ const worker =
           downloader: new YtDlpDownloader(config.YT_DLP_PATH),
           checker: new FfmpegVideoChecker(),
           thumbnailer: new FfmpegThumbnailer(),
+          transcripts: database.transcripts,
+          transcriptReader: new YtDlpTranscriptReader(config.YT_DLP_PATH),
           tempDir: join(dataDir, 'tmp'),
           userSettings,
           signal: stop.signal,

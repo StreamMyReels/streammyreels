@@ -51,7 +51,7 @@ test('as many downloads run as the user allows', async (t) => {
   let most = 0;
   const { send, add, settled } = await setup(t, async (...args) => {
     most = Math.max(most, ++running);
-    await sleep(30);
+    await sleep(100);
     running--;
     return await fakeDownload(...args);
   });

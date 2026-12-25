@@ -7,6 +7,7 @@ import {
   updateSubscriptionSchema,
 } from '@streammyreels/shared';
 import { Hono } from 'hono';
+import { log } from '../log.ts';
 import { removeVideo } from '../storage/index.ts';
 import type { AppOptions } from './app-options.ts';
 import { OWNER } from './owner.ts';
@@ -28,8 +29,9 @@ const toSubscription = (row: SubscriptionSummary): Subscription =>
 export function subscriptionRoutes({
   subscriptions,
   store,
+  ignored,
   storage,
-}: Pick<AppOptions, 'subscriptions' | 'store' | 'storage'>): Hono {
+}: Pick<AppOptions, 'subscriptions' | 'store' | 'ignored' | 'storage'>): Hono {
   const app = new Hono();
 
   /** Returns nothing if the user follows it already. */
@@ -43,21 +45,19 @@ export function subscriptionRoutes({
     return known;
   };
 
-  const download = async (source: Source, chosen: Videos, ignored: Videos) => {
+  const download = async (source: Source, chosen: Videos, others: Videos) => {
     const row =
       (await subscriptions.add(OWNER, { ...source, followed: false })) ??
       (await subscriptions.find(OWNER, source.url));
     if (!row) return undefined;
-    await store.addMany(OWNER, chosen, row.id);
-    await store.addMany(OWNER, ignored, row.id, 'ignored');
-    const links = [...chosen, ...ignored].map(({ url }) => url);
+    await store.addMany(OWNER, [...chosen, ...others], row.id, 'ignored');
+    const links = [...chosen, ...others].map(({ url }) => url);
     await subscriptions.addKnownVideos(row.id, links);
-    // Some may have been ignored until now.
     const wanted = new Set(chosen.map(({ url }) => url));
     const rows = (await store.list(OWNER)).filter(
       (d) => d.subscriptionId === row.id && wanted.has(d.url),
     );
-    await store.queueIgnored(
+    await ignored.queue(
       OWNER,
       rows.map(({ id }) => id),
     );
@@ -76,7 +76,7 @@ export function subscriptionRoutes({
   app.post('/', async (c) => {
     const {
       chosen,
-      ignored = [],
+      ignored: others = [],
       ...source
     } = await readJson(
       c,
@@ -84,7 +84,7 @@ export function subscriptionRoutes({
       'Send the link, kind, title and how many videos to keep',
     );
     const row = chosen
-      ? await download(source, chosen, ignored)
+      ? await download(source, chosen, others)
       : await follow(source);
     if (!row) return c.json({ error: 'You follow this already' }, 409);
     const all = await subscriptions.list(OWNER);
@@ -113,7 +113,11 @@ export function subscriptionRoutes({
     const removed = await subscriptions.remove(OWNER, c.req.param('id'));
     if (!removed) return c.json({ error: 'Not found' }, 404);
     for (const { storageKey } of removed) {
-      if (storageKey) await removeVideo(storage, storageKey);
+      if (!storageKey) continue;
+      // One file that cannot be deleted must not keep the others.
+      await removeVideo(storage, storageKey).catch((error) =>
+        log('file not deleted', { storageKey, error: String(error) }),
+      );
     }
     return c.body(null, 204);
   });

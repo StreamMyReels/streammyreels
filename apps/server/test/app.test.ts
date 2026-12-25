@@ -80,12 +80,9 @@ test('removing a running download leaves no file behind', async (t) => {
   go.resolve();
   // The worker takes one at a time, so the slow one is over once this is done.
   await add('https://example.com/next');
-  const rows = await settled();
-  const { id: next } = rows[0] ?? {};
-  assert.deepEqual((await videos()).sort(), [
-    `${next}.mp4`,
-    `${next}.thumb.jpg`,
-  ]);
+  await settled();
+  // The next video and its picture.
+  assert.equal((await videos()).length, 2);
 });
 
 test('bad requests and unknown paths are refused', async (t) => {

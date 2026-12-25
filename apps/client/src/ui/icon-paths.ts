@@ -14,6 +14,7 @@ export const iconPaths = {
   cards: 'M4 4h7v7H4ZM13 4h7v7h-7ZM4 13h7v7H4ZM13 13h7v7h-7Z',
   list: 'M9 6h11M9 12h11M9 18h11M4 6v.01M4 12v.01M4 18v.01',
   addToList: 'M4 6h16M4 12h10M4 18h7M18 14v7M14.5 17.5h7',
+  transcript: 'M5 5h14v11h-7l-4 4v-4H5ZM8.5 9h7M8.5 12h4',
   up: 'M12 19V5M6 11l6-6 6 6',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   refresh: 'M20 12a8 8 0 1 1-2.4-5.7M20 3v4h-4',

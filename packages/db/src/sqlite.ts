@@ -23,6 +23,8 @@ export const subscriptions = sqliteTable(
     followed: integer({ mode: 'boolean' }).notNull(),
     /** Whether its downloads wait. */
     paused: integer({ mode: 'boolean' }).notNull().default(false),
+    /** Counts the changes, to notice one that happens during a check. */
+    revision: integer().notNull().default(0),
     error: text(),
     checkedAt: integer('checked_at', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
@@ -48,10 +50,16 @@ export const downloads = sqliteTable(
       onDelete: 'cascade',
     }),
     watchedAt: integer('watched_at', { mode: 'timestamp_ms' }),
+    /** Where playing goes on, in seconds. */
+    position: integer().notNull().default(0),
     /** Empty for the latest version. */
     version: integer(),
     /** The download that gets a version number once this one is done. */
     replacesId: text('replaces_id'),
+    /** Names the latest try, so that an older one cannot interfere. */
+    attempt: text(),
+    /** Whether the user asked for this video of a channel or playlist. */
+    chosen: integer({ mode: 'boolean' }).notNull().default(false),
     sourceCheckedAt: integer('source_checked_at', { mode: 'timestamp_ms' }),
     goneAt: integer('gone_at', { mode: 'timestamp_ms' }),
     storageKey: text('storage_key'),
@@ -65,6 +73,17 @@ export const downloads = sqliteTable(
     index('downloads_status_idx').on(t.status, t.createdAt),
   ],
 );
+
+/** What is said in a video. */
+export const transcripts = sqliteTable('transcripts', {
+  downloadId: text('download_id')
+    .primaryKey()
+    .references(() => downloads.id, { onDelete: 'cascade' }),
+  /** The lines, as JSON. */
+  lines: text().notNull(),
+  /** All words in their simple form, to search in. */
+  words: text().notNull(),
+});
 
 export const settings = sqliteTable(
   'settings',

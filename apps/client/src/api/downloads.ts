@@ -5,6 +5,8 @@ import {
   downloadSchema,
   type Lookup,
   lookupSchema,
+  type TranscriptLine,
+  transcriptLineSchema,
 } from '@streammyreels/shared';
 import { API_URL, request } from './request';
 
@@ -27,6 +29,16 @@ export const queueDownload = (id: string) =>
 
 export const markWatched = (id: string) =>
   request('PUT', `/downloads/${id}/watched`, {});
+
+/** Remembers where to go on playing. */
+export const savePosition = (id: string, seconds: number) =>
+  request('PUT', `/downloads/${id}/position`, { seconds });
+
+/** What is said in a video. Fails if nobody knows. */
+export async function getTranscript(id: string): Promise<TranscriptLine[]> {
+  const res = await request('GET', `/downloads/${id}/transcript`);
+  return transcriptLineSchema.array().parse(await res.json());
+}
 
 export const removeDownload = (id: string) =>
   request('DELETE', `/downloads/${id}`);

@@ -76,6 +76,18 @@ export class DrizzleVersionStore implements VersionStore {
         );
       return;
     }
+    // The user may have removed it while its source was read.
+    const [still] = await this.#db
+      .select({ chosen: downloads.chosen })
+      .from(downloads)
+      .where(
+        and(
+          eq(downloads.id, old.id),
+          eq(downloads.status, 'done'),
+          isNull(downloads.version),
+        ),
+      );
+    if (!still) return;
     await this.#db.insert(downloads).values({
       id: crypto.randomUUID(),
       ownerId: old.ownerId,
@@ -83,6 +95,7 @@ export class DrizzleVersionStore implements VersionStore {
       title: old.title,
       subscriptionId: old.subscriptionId,
       replacesId: old.id,
+      chosen: still.chosen,
       createdAt: now,
       updatedAt: now,
     });

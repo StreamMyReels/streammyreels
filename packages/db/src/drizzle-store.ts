@@ -25,16 +25,14 @@ import type { Store } from './store.ts';
 export class DrizzleStore implements Store {
   readonly #db: SqliteRemoteDatabase;
   readonly #downloads: typeof schema.downloads;
-  readonly #listItems: typeof schema.listItems;
   readonly #subscriptions: typeof schema.subscriptions;
 
   constructor(
     db: SqliteRemoteDatabase,
-    tables: Pick<typeof schema, 'downloads' | 'listItems' | 'subscriptions'>,
+    tables: Pick<typeof schema, 'downloads' | 'subscriptions'>,
   ) {
     this.#db = db;
     this.#downloads = tables.downloads;
-    this.#listItems = tables.listItems;
     this.#subscriptions = tables.subscriptions;
   }
 
@@ -120,39 +118,6 @@ export class DrizzleStore implements Store {
     return row;
   }
 
-  async ignore(ownerId: string, id: string): Promise<void> {
-    await this.#db
-      .delete(this.#listItems)
-      .where(eq(this.#listItems.downloadId, id));
-    await this.#db
-      .update(this.#downloads)
-      .set({
-        status: 'ignored',
-        progress: 0,
-        totalBytes: null,
-        secondsLeft: null,
-        watchedAt: null,
-        replacesId: null,
-        sourceCheckedAt: null,
-        goneAt: null,
-        storageKey: null,
-        error: null,
-        updatedAt: new Date(),
-      })
-      .where(this.#owned(ownerId, id));
-  }
-
-  async queueIgnored(ownerId: string, ids: string[]): Promise<boolean> {
-    if (ids.length === 0) return false;
-    const { ownerId: owner, id, status } = this.#downloads;
-    const rows = await this.#db
-      .update(this.#downloads)
-      .set({ status: 'queued', updatedAt: new Date() })
-      .where(and(eq(owner, ownerId), inArray(id, ids), eq(status, 'ignored')))
-      .returning({ id });
-    return rows.length > 0;
-  }
-
   async waitingOwners(): Promise<string[]> {
     const { ownerId, status } = this.#downloads;
     const rows = await this.#db
@@ -180,7 +145,11 @@ export class DrizzleStore implements Store {
       if (!next) return undefined;
       const [row] = await this.#db
         .update(downloads)
-        .set({ status: 'running', updatedAt: new Date() })
+        .set({
+          status: 'running',
+          attempt: crypto.randomUUID(),
+          updatedAt: new Date(),
+        })
         .where(and(eq(downloads.id, next.id), eq(downloads.status, 'queued')))
         .returning();
       if (row) return row;
@@ -198,27 +167,25 @@ export class DrizzleStore implements Store {
       .orderBy(asc(createdAt));
   }
 
-  async markWatched(ownerId: string, id: string): Promise<boolean> {
-    const downloads = this.#downloads;
-    const rows = await this.#db
-      .update(downloads)
-      .set({ watchedAt: new Date() })
-      .where(this.#owned(ownerId, id))
-      .returning({ id: downloads.id });
-    return rows.length > 0;
-  }
-
-  async progress(id: string, progress: DownloadProgress): Promise<boolean> {
+  async progress(
+    id: string,
+    progress: DownloadProgress,
+    attempt?: string | null,
+  ): Promise<boolean> {
     const downloads = this.#downloads;
     const rows = await this.#db
       .update(downloads)
       .set({ ...progress, updatedAt: new Date() })
-      .where(and(eq(downloads.id, id), ne(downloads.status, 'ignored')))
+      .where(this.#going(id, attempt))
       .returning({ id: downloads.id });
     return rows.length > 0;
   }
 
-  async finish(id: string, result: DownloadResult): Promise<boolean> {
+  async finish(
+    id: string,
+    result: DownloadResult,
+    attempt?: string | null,
+  ): Promise<boolean> {
     const downloads = this.#downloads;
     const rows = await this.#db
       .update(downloads)
@@ -228,7 +195,7 @@ export class DrizzleStore implements Store {
         secondsLeft: null,
         updatedAt: new Date(),
       })
-      .where(and(eq(downloads.id, id), ne(downloads.status, 'ignored')))
+      .where(this.#going(id, attempt))
       .returning();
     const [row] = rows;
     if (row?.replacesId && row.status === 'done') {
@@ -287,6 +254,16 @@ export class DrizzleStore implements Store {
       .from(this.#subscriptions)
       .where(eq(paused, false));
     return or(isNull(subscriptionId), inArray(subscriptionId, going));
+  }
+
+  /** Not ignored since, and not taken over by another try. */
+  #going(id: string, attempt?: string | null) {
+    const { id: key, status, attempt: latest } = this.#downloads;
+    return and(
+      eq(key, id),
+      ne(status, 'ignored'),
+      attempt ? eq(latest, attempt) : undefined,
+    );
   }
 
   #owned(ownerId: string, id: string) {

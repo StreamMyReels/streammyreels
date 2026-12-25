@@ -53,6 +53,16 @@ export async function setup(
         await writeFile(target, 'jpeg');
       },
     },
+    transcripts: database.transcripts,
+    transcriptReader: {
+      async read(url) {
+        if (url.includes('silent')) throw new Error('ERROR: none');
+        return [
+          { start: 1, text: 'Hello from the' },
+          { start: 4.5, text: 'Café by the sea' },
+        ];
+      },
+    },
     tempDir: join(dir, 'tmp'),
     userSettings,
     signal: stop.signal,

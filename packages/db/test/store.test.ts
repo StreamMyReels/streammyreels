@@ -110,7 +110,7 @@ for (const [name, open] of Object.entries(databases)) {
 
   test(
     `${name}: a subscription counts its videos and takes them along`,
-    withStore(async (store, { lists, subscriptions }) => {
+    withStore(async (store, { lists, subscriptions, watching }) => {
       const url = 'https://e.com/list';
       const follow = {
         url,
@@ -129,7 +129,7 @@ for (const [name, open] of Object.entries(databases)) {
       const videos = urls.map((u) => ({ url: u, title: 'T' }));
       await store.addMany('a', videos, row.id);
       await subscriptions.addKnownVideos(row.id, urls);
-      await subscriptions.finishCheck(row.id, null);
+      await subscriptions.finishCheck(row, null);
       assert.equal(await subscriptions.nextDue('a', new Date(0)), undefined);
       assert.deepEqual(await subscriptions.knownVideos(row.id), new Set(urls));
       const all = await store.list('a');
@@ -142,8 +142,8 @@ for (const [name, open] of Object.entries(databases)) {
       }
       const [first] = downloads;
       assert.ok(first);
-      assert.equal(await store.markWatched('a', first.id), true);
-      assert.equal(await store.markWatched('b', first.id), false);
+      assert.equal(await watching.markWatched('a', first.id), true);
+      assert.equal(await watching.markWatched('b', first.id), false);
       const [summary] = await subscriptions.list('a');
       assert.equal(summary?.videos, 2);
       assert.equal(summary?.downloaded, 2);
@@ -160,6 +160,63 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal((await store.list('a')).length, 3);
       assert.equal((await subscriptions.remove('a', row.id))?.length, 2);
       assert.equal((await store.list('a')).length, 1);
+    }),
+  );
+
+  test(
+    `${name}: an older try cannot touch a video that was asked for again`,
+    withStore(async (store, { ignored, subscriptions }) => {
+      const source = { url: 'https://e.com/l', kind: 'playlist' } as const;
+      const more = { title: 'L', keep: 1, followed: true };
+      const row = await subscriptions.add('a', { ...source, ...more });
+      assert.ok(row);
+      const videos = [{ url: 'https://e.com/1', title: null }];
+      await store.addMany('a', videos, row.id);
+      const first = await store.claim('a');
+      assert.ok(first);
+      assert.equal(await ignored.add(first), true);
+      assert.equal(await ignored.add(first), false);
+      assert.equal(await ignored.queue('a', [first.id]), true);
+      const done = { status: 'done', title: 'T', storageKey: 'k' } as const;
+      assert.equal(await store.finish(first.id, done, first.attempt), false);
+      const second = await store.claim('a');
+      assert.equal(second?.id, first.id);
+      const { attempt } = first;
+      assert.equal(await store.progress(first.id, {}, attempt), false);
+      assert.equal(await store.finish(first.id, done, second?.attempt), true);
+      // The user asked for it, so newer videos do not push it out.
+      assert.deepEqual(await subscriptions.looseDownloads(row.id), []);
+    }),
+  );
+
+  test(
+    `${name}: removing a video also stops its next version`,
+    withStore(async (store, { ignored, versions }) => {
+      const { id } = await store.add('a', 'https://e.com/1');
+      await store.finish(id, { status: 'done', title: 'T', storageKey: 'k' });
+      const old = await store.get('a', id);
+      assert.ok(old);
+      await versions.addVersion(old);
+      assert.equal((await store.list('a')).length, 2);
+      assert.equal(await ignored.add(old), true);
+      await versions.addVersion(old);
+      assert.equal((await store.list('a')).length, 1);
+    }),
+  );
+
+  test(
+    `${name}: a change during a check asks for another one`,
+    withStore(async (_, { subscriptions }) => {
+      const source = { url: 'https://e.com/l', kind: 'channel' } as const;
+      const more = { title: 'L', keep: 1, followed: true };
+      const row = await subscriptions.add('a', { ...source, ...more });
+      assert.ok(row);
+      assert.equal(await subscriptions.isCurrent(row), true);
+      await subscriptions.update('a', row.id, { keep: 5 });
+      assert.equal(await subscriptions.isCurrent(row), false);
+      await subscriptions.finishCheck(row, null);
+      const due = await subscriptions.nextDue('a', new Date(0));
+      assert.equal(due?.keep, 5);
     }),
   );
 }

@@ -1,1 +1,1 @@
-export type Tab = 'videos' | 'following' | 'lists';
+export type Tab = 'videos' | 'following' | 'lists' | 'search';

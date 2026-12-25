@@ -35,6 +35,9 @@ export const downloadSchema = z.object({
     .datetime()
     .nullable()
     .describe('When it was last played, in UTC.'),
+  position: z
+    .int()
+    .describe('Where playing goes on, in seconds. 0 for the start.'),
   version: z
     .int()
     .nullable()

@@ -33,7 +33,7 @@ export class YtDlpDownloader implements Downloader {
       folder,
       ...YtDlpProgress.args,
       '--print',
-      'after_move:DONE %(.{title,filepath})j',
+      'after_move:DONE %(.{title,filepath,language})j',
     ];
     const progress = new YtDlpProgress();
     let done = '';
@@ -43,7 +43,11 @@ export class YtDlpDownloader implements Downloader {
       if (news) onProgress(news);
     });
     if (!done) throw new Error('There is no video behind this link');
-    const { title, filepath } = JSON.parse(done);
-    return { title: String(title), file: String(filepath) };
+    const { title, filepath, language } = JSON.parse(done);
+    return {
+      title: String(title),
+      file: String(filepath),
+      language: language ? String(language) : undefined,
+    };
   }
 }

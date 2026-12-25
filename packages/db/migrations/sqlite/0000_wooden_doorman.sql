@@ -11,8 +11,11 @@ CREATE TABLE `downloads` (
 	`duration` integer,
 	`subscription_id` text,
 	`watched_at` integer,
+	`position` integer DEFAULT 0 NOT NULL,
 	`version` integer,
 	`replaces_id` text,
+	`attempt` text,
+	`chosen` integer DEFAULT false NOT NULL,
 	`source_checked_at` integer,
 	`gone_at` integer,
 	`storage_key` text,
@@ -66,9 +69,16 @@ CREATE TABLE `subscriptions` (
 	`keep` integer,
 	`followed` integer NOT NULL,
 	`paused` integer DEFAULT false NOT NULL,
+	`revision` integer DEFAULT 0 NOT NULL,
 	`error` text,
 	`checked_at` integer,
 	`created_at` integer NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `subscriptions_url_idx` ON `subscriptions` (`owner_id`,`url`);
+CREATE UNIQUE INDEX `subscriptions_url_idx` ON `subscriptions` (`owner_id`,`url`);--> statement-breakpoint
+CREATE TABLE `transcripts` (
+	`download_id` text PRIMARY KEY NOT NULL,
+	`lines` text NOT NULL,
+	`words` text NOT NULL,
+	FOREIGN KEY (`download_id`) REFERENCES `downloads`(`id`) ON UPDATE no action ON DELETE cascade
+);

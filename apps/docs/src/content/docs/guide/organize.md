@@ -54,8 +54,25 @@ arrives, the oldest one is removed from your disk.
 These videos always stay:
 
 - videos in one of your lists
+- videos that you chose yourself, with **Download** on an ignored one or in **Inspect**
 - videos that the site has deleted, and old versions: yours may be the only copy
 - all videos, if you choose **All**
+
+## Go on watching
+
+A video goes on where you left it, also on another device. The line at the bottom of its picture shows
+how far you are. At the end of a video, it begins again the next time.
+
+## Search
+
+The **Search** tab finds videos by their name or channel, and by what is said in them. Select a line to
+play the video from there. Capital letters and accents make no difference.
+
+To read along, select the speech bubble below a video. Select a line to go there.
+
+The words come from the subtitles of the source, or from those that the site makes itself, in the
+language of the video. The app gets them right after the video. Videos without subtitles are found by
+their name only.
 
 ## When a video changes at its source
 
