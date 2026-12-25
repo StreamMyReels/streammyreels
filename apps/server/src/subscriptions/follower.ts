@@ -45,13 +45,13 @@ export class Follower {
     const { subscriptions, signal } = this.#options;
     try {
       const videos = await this.#update(row);
-      await subscriptions.finishCheck(row.id, null);
+      await subscriptions.finishCheck(row, null);
       log('subscription checked', { id: row.id, videos });
     } catch (cause) {
       if (signal.aborted) return;
       const error = cause instanceof Error ? cause.message : String(cause);
       log('subscription failed', { id: row.id, error });
-      await subscriptions.finishCheck(row.id, error);
+      await subscriptions.finishCheck(row, error);
     }
   }
 
@@ -62,6 +62,8 @@ export class Follower {
     const found = await links.read(url, signal, {
       limit: keep ?? undefined,
     });
+    // The user changed it meanwhile: the next check does as they want.
+    if (!(await subscriptions.isCurrent(row))) return 0;
     const wanted = found.videos.slice(0, keep ?? undefined);
     const known = await subscriptions.knownVideos(id);
     // A video that the user removed stays known, so it does not come back.
@@ -74,7 +76,7 @@ export class Follower {
       );
     }
     if (keep !== null) {
-      await this.#removeOlder(row, new Set(wanted.map((video) => video.url)));
+      await this.#removeOlder(row, keep, wanted);
     }
     return wanted.length;
   }
@@ -84,20 +86,28 @@ export class Follower {
    * has stay: this may be the only copy.
    */
   async #removeOlder(
-    { id, url }: SubscriptionRow,
-    wanted: Set<string>,
+    row: SubscriptionRow,
+    keep: number,
+    newest: { url: string }[],
   ): Promise<void> {
     const { store, storage, subscriptions, links, signal } = this.#options;
-    const others = (await subscriptions.looseDownloads(id)).filter(
-      (download) => !wanted.has(download.url),
-    );
-    if (others.length === 0) return;
+    const { id, url } = row;
+    let wanted = new Set(newest.map((video) => video.url));
+    const older = async () =>
+      (await subscriptions.looseDownloads(id)).filter(
+        (download) => !wanted.has(download.url),
+      );
+    if ((await older()).length === 0) return;
     const { videos } = await links.read(url, signal);
+    // From the same answer, as the first one may have been incomplete.
+    wanted = new Set(videos.slice(0, keep).map((video) => video.url));
     const onSite = new Set(videos.map((video) => video.url));
-    for (const download of others) {
+    if (!(await subscriptions.isCurrent(row))) return;
+    // Asked again: reading takes a while, and some may be in a list by now.
+    for (const download of await older()) {
       if (!onSite.has(download.url)) continue;
-      await store.remove(download.ownerId, download.id);
-      if (download.storageKey) await removeVideo(storage, download.storageKey);
+      const removed = await store.remove(download.ownerId, download.id);
+      for (const key of removed ?? []) await removeVideo(storage, key);
       // It may come back when the user keeps more.
       await subscriptions.forgetVideo(id, download.url);
     }

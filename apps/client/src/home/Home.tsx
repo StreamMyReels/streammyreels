@@ -5,6 +5,7 @@ import { Following } from '../following';
 import { Library } from '../library';
 import { Lists } from '../lists';
 import { Glow } from '../motion';
+import { Search } from '../search';
 import { SourcePage } from '../sources';
 import { useLibraryData } from '../state';
 import { useTheme } from '../theme';
@@ -13,7 +14,7 @@ import { Header } from './Header';
 import { Tabs } from './Tabs';
 import type { Tab } from './tab';
 
-/** The whole app: three tabs that share what the server has. */
+/** The whole app: tabs that share what the server has. */
 export function Home() {
   const { scheme, colors } = useTheme();
   const { narrow, padding } = usePage();
@@ -56,6 +57,7 @@ export function Home() {
           <Following data={data} onOpen={({ id }) => setSourceId(id)} />
         ) : null}
         {tab === 'lists' ? <Lists data={data} /> : null}
+        {tab === 'search' ? <Search data={data} /> : null}
       </View>
       {narrow ? (
         <View
@@ -73,7 +75,7 @@ export function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, width: '100%', overflow: 'hidden' },
-  tabs: { width: 366 },
+  tabs: { width: 440 },
   page: { flex: 1 },
   bottom: {
     borderTopWidth: 1,

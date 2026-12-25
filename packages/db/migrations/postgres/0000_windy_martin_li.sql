@@ -11,8 +11,11 @@ CREATE TABLE "downloads" (
 	"duration" integer,
 	"subscription_id" text,
 	"watched_at" timestamp with time zone,
+	"position" integer DEFAULT 0 NOT NULL,
 	"version" integer,
 	"replaces_id" text,
+	"attempt" text,
+	"chosen" boolean DEFAULT false NOT NULL,
 	"source_checked_at" timestamp with time zone,
 	"gone_at" timestamp with time zone,
 	"storage_key" text,
@@ -57,15 +60,23 @@ CREATE TABLE "subscriptions" (
 	"keep" integer,
 	"followed" boolean NOT NULL,
 	"paused" boolean DEFAULT false NOT NULL,
+	"revision" integer DEFAULT 0 NOT NULL,
 	"error" text,
 	"checked_at" timestamp with time zone,
 	"created_at" timestamp with time zone NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "transcripts" (
+	"download_id" text PRIMARY KEY NOT NULL,
+	"lines" text NOT NULL,
+	"words" text NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "downloads" ADD CONSTRAINT "downloads_subscription_id_subscriptions_id_fk" FOREIGN KEY ("subscription_id") REFERENCES "public"."subscriptions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "list_items" ADD CONSTRAINT "list_items_list_id_lists_id_fk" FOREIGN KEY ("list_id") REFERENCES "public"."lists"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "list_items" ADD CONSTRAINT "list_items_download_id_downloads_id_fk" FOREIGN KEY ("download_id") REFERENCES "public"."downloads"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "subscription_videos" ADD CONSTRAINT "subscription_videos_subscription_id_subscriptions_id_fk" FOREIGN KEY ("subscription_id") REFERENCES "public"."subscriptions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "transcripts" ADD CONSTRAINT "transcripts_download_id_downloads_id_fk" FOREIGN KEY ("download_id") REFERENCES "public"."downloads"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "downloads_owner_idx" ON "downloads" USING btree ("owner_id","created_at");--> statement-breakpoint
 CREATE INDEX "downloads_url_idx" ON "downloads" USING btree ("owner_id","url");--> statement-breakpoint
 CREATE INDEX "downloads_status_idx" ON "downloads" USING btree ("status","created_at");--> statement-breakpoint

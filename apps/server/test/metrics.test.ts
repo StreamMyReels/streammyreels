@@ -25,6 +25,7 @@ test('measures requests, downloads and the disk', async () => {
     storage: new LocalStorage('.'),
     userSettings: new UserSettings(database.settings, {
       activeDownloads: 1,
+      quality: 'best',
       view: 'cards',
       checkEveryMinutes: 60,
     }),

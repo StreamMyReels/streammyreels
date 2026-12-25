@@ -5,6 +5,7 @@ export { Choices } from './Choices';
 export { ConfirmSheet } from './ConfirmSheet';
 export { Empty } from './Empty';
 export { Field } from './Field';
+export { Grid } from './Grid';
 export { Icon } from './Icon';
 export { Label } from './Label';
 export { Pill } from './Pill';

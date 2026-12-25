@@ -17,6 +17,9 @@ public address.
 - **File names are ours.** Paths are made from ids, never from a title or a link.
 - **Other websites cannot change anything.** The API only accepts JSON, which browsers do not send to
   another site without asking first.
+- **Other websites cannot pose as the app.** It only answers to IP addresses, local names such as
+  `localhost` or `nas.local`, and the names you allow with
+  [`ALLOWED_HOSTS`](/reference/settings/).
 - **No administrator rights.** The container runs as an ordinary user.
 
 ## What to know

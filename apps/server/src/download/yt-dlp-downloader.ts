@@ -1,6 +1,8 @@
 import type { DownloadProgress } from '@streammyreels/db';
+import type { Quality } from '@streammyreels/shared';
 import type { Downloaded } from './downloaded.ts';
 import type { Downloader } from './downloader.ts';
+import { formatArgs } from './format-args.ts';
 import { runYtDlp } from './run-yt-dlp.ts';
 import { YtDlpProgress } from './yt-dlp-progress.ts';
 
@@ -16,24 +18,21 @@ export class YtDlpDownloader implements Downloader {
     folder: string,
     signal: AbortSignal,
     onProgress: (progress: DownloadProgress) => void,
+    quality: Quality,
   ): Promise<Downloaded> {
     const args = [
       '--no-playlist',
       '--no-simulate',
       // Otherwise it leaves out missing pieces without a word.
       '--abort-on-unavailable-fragments',
-      // Formats every browser and phone can play, if there are any.
-      '--format-sort',
-      'vcodec:h264,res,acodec:aac',
-      '--merge-output-format',
-      'mp4',
+      ...formatArgs(quality),
       '--output',
       'video.%(ext)s',
       '--paths',
       folder,
       ...YtDlpProgress.args,
       '--print',
-      'after_move:DONE %(.{title,filepath})j',
+      'after_move:DONE %(.{title,filepath,language})j',
     ];
     const progress = new YtDlpProgress();
     let done = '';
@@ -43,7 +42,11 @@ export class YtDlpDownloader implements Downloader {
       if (news) onProgress(news);
     });
     if (!done) throw new Error('There is no video behind this link');
-    const { title, filepath } = JSON.parse(done);
-    return { title: String(title), file: String(filepath) };
+    const { title, filepath, language } = JSON.parse(done);
+    return {
+      title: String(title),
+      file: String(filepath),
+      language: language ? String(language) : undefined,
+    };
   }
 }

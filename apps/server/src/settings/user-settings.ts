@@ -13,9 +13,11 @@ export class UserSettings {
 
   async get(ownerId: string): Promise<Settings> {
     const own = await this.#store.get(ownerId);
-    const { activeDownloads, view, checkEveryMinutes } = this.#defaults;
+    const { activeDownloads, quality, view, checkEveryMinutes } =
+      this.#defaults;
     return {
       activeDownloads: own.activeDownloads ?? activeDownloads,
+      quality: own.quality ?? quality,
       view: own.view ?? view,
       checkEveryMinutes: own.checkEveryMinutes ?? checkEveryMinutes,
     };

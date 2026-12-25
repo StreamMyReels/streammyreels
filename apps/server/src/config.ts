@@ -67,6 +67,12 @@ export const envSchema = z.object({
     .describe(
       'Folder with the built web client. Without it, only the API is served. Set in the Docker image.',
     ),
+  ALLOWED_HOSTS: z
+    .string()
+    .optional()
+    .describe(
+      'Names that the app may be opened with, such as videos.example.com, with commas between them. IP addresses and local names always work.',
+    ),
   CORS_ORIGIN: z
     .string()
     .optional()

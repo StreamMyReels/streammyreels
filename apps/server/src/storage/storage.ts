@@ -9,4 +9,6 @@ export interface Storage {
   /** Reads the bytes from start to end, both included. */
   read(key: string, start: number, end: number): Readable;
   remove(key: string): Promise<void>;
+  /** Removes all files whose key starts like this. */
+  removeAll(prefix: string): Promise<void>;
 }

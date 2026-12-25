@@ -21,9 +21,12 @@ export class Worker {
 
   /** Runs until the signal aborts. */
   async run(): Promise<void> {
-    const { store, tempDir, signal, pollMs = 1000 } = this.#options;
+    const { store, storage, tempDir, signal, pollMs = 1000 } = this.#options;
     // Assumes this is the only worker: nothing else can be running these.
-    await store.requeueRunning();
+    for (const { ownerId, attempt } of await store.requeueRunning()) {
+      // It may have stopped just before the file was noted.
+      if (attempt) await storage.removeAll(`${ownerId}/${attempt}`);
+    }
     await rm(tempDir, { recursive: true, force: true });
     while (!signal.aborted) {
       this.#wake = new AbortController();
@@ -61,30 +64,39 @@ export class Worker {
     const { store, tempDir, signal, metrics } = this.#options;
     const start = performance.now();
     const seconds = () => (performance.now() - start) / 1000;
-    const folder = join(tempDir, row.id);
+    const folder = join(tempDir, row.attempt ?? row.id);
     try {
       await mkdir(folder, { recursive: true });
-      await this.#fetch(row, folder);
+      const language = await this.#fetch(row, folder);
       metrics?.onDownload('done', seconds());
       log('download done', { id: row.id });
+      // The video can be played in the meantime.
+      await this.#addTranscript(row, language, folder);
     } catch (error) {
       // Stopping: leave it as running, so the next start queues it again.
       if (signal.aborted) return;
       const message = error instanceof Error ? error.message : String(error);
       metrics?.onDownload('failed', seconds());
       log('download failed', { id: row.id, error: message });
-      await store.finish(row.id, { status: 'failed', error: message });
+      await store.finish(
+        row.id,
+        { status: 'failed', error: message },
+        row.attempt,
+      );
     } finally {
       await rm(folder, { recursive: true, force: true });
     }
   }
 
-  async #fetch(row: DownloadRow, folder: string): Promise<void> {
-    const { store, storage, downloader, checker, signal } = this.#options;
+  /** Returns the language of the video, if known. */
+  async #fetch(row: DownloadRow, folder: string): Promise<string | undefined> {
+    const { store, storage, downloader, checker, userSettings, signal } =
+      this.#options;
+    const { quality } = await userSettings.get(row.ownerId);
     const gone = new AbortController();
-    const progress = new ProgressWriter(store, row.id, () => gone.abort());
+    const progress = new ProgressWriter(store, row, () => gone.abort());
     let seconds: number | null | undefined;
-    const { title, file } = await downloader
+    const { title, file, language } = await downloader
       .download(
         row.url,
         folder,
@@ -93,24 +105,52 @@ export class Worker {
           seconds = p.duration ?? seconds;
           progress.add(p);
         },
+        quality,
       )
       .finally(() => progress.stop());
     const length = await checker.check(file, seconds ?? undefined, signal);
-    const storageKey = `${row.ownerId}/${row.id}${extname(file)}`;
-    // Many videos start with a black or a title screen.
-    await this.#addThumbnail(
-      file,
-      join(folder, 'thumbnail.jpg'),
-      length / 10,
-      storageKey,
-    );
-    await storage.save(file, storageKey);
-    const kept = await store.finish(row.id, {
-      status: 'done',
-      title,
-      storageKey,
-    });
-    if (!kept) await removeVideo(storage, storageKey);
+    const storageKey = `${row.ownerId}/${row.attempt ?? row.id}${extname(file)}`;
+    try {
+      // Many videos start with a black or a title screen.
+      await this.#addThumbnail(
+        file,
+        join(folder, 'thumbnail.jpg'),
+        length / 10,
+        storageKey,
+      );
+      await storage.save(file, storageKey);
+      const kept = await store.finish(
+        row.id,
+        { status: 'done', title, storageKey },
+        row.attempt,
+      );
+      if (!kept) throw new Error('Removed while it was downloading');
+    } catch (error) {
+      // The next try uses another name.
+      await removeVideo(storage, storageKey);
+      throw error;
+    }
+    return language;
+  }
+
+  async #addTranscript(
+    row: DownloadRow,
+    language: string | undefined,
+    folder: string,
+  ): Promise<void> {
+    const { transcripts, transcriptReader, signal } = this.#options;
+    try {
+      const lines = await transcriptReader.read(
+        row.url,
+        language,
+        folder,
+        signal,
+      );
+      if (lines.length > 0) await transcripts.save(row, lines);
+    } catch (error) {
+      // Many videos have none, and this one may be gone by now.
+      log('no transcript', { id: row.id, error: String(error) });
+    }
   }
 
   async #addThumbnail(

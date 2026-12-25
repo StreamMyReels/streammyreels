@@ -8,6 +8,7 @@ const tabs: { id: Tab; name: string }[] = [
   { id: 'videos', name: 'Videos' },
   { id: 'following', name: 'Channels' },
   { id: 'lists', name: 'Lists' },
+  { id: 'search', name: 'Search' },
 ];
 const PADDING = 4;
 
@@ -18,7 +19,7 @@ interface Props {
   news: number;
 }
 
-/** The three parts of the app. The highlight slides to the one in use. */
+/** The parts of the app. The highlight slides to the one in use. */
 export function Tabs({ tab, onChange, news }: Props) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);

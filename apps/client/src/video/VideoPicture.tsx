@@ -59,6 +59,19 @@ export function VideoPicture({ item, onPlay, small }: Props) {
       >
         <Icon name="play" color={colors.onFill} size={small ? 16 : 24} />
       </Animated.View>
+      {item.duration && item.position > 0 ? (
+        <View
+          role="img"
+          aria-label={`Stopped at ${formatDuration(item.position)}`}
+          style={[
+            styles.position,
+            {
+              width: `${Math.min(100, (100 * item.position) / item.duration)}%`,
+              backgroundColor: colors.accent,
+            },
+          ]}
+        />
+      ) : null}
       {item.duration && !small ? (
         <Text style={styles.duration}>{formatDuration(item.duration)}</Text>
       ) : null}
@@ -82,6 +95,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  position: { position: 'absolute', left: 0, bottom: 0, height: 4 },
   smallPlay: { width: 30, height: 30, borderRadius: 15 },
   duration: {
     position: 'absolute',

@@ -9,8 +9,9 @@ import { toDownload } from './to-download.ts';
 /** Lists and removes downloads, and adds single videos. */
 export function downloadRoutes({
   store,
+  ignored,
   storage,
-}: Pick<AppOptions, 'store' | 'storage'>): Hono {
+}: Pick<AppOptions, 'store' | 'ignored' | 'storage'>): Hono {
   const app = new Hono();
 
   app.get('/', async (c) => c.json((await store.list(OWNER)).map(toDownload)));
@@ -24,31 +25,31 @@ export function downloadRoutes({
     return c.json(toDownload(await store.add(OWNER, url)), 201);
   });
 
-  app.put('/:id/watched', async (c) =>
-    (await store.markWatched(OWNER, c.req.param('id')))
-      ? c.body(null, 204)
-      : c.json({ error: 'Not found' }, 404),
-  );
-
   app.put('/:id/queued', async (c) =>
-    (await store.queueIgnored(OWNER, [c.req.param('id')]))
+    (await ignored.queue(OWNER, [c.req.param('id')]))
       ? c.body(null, 204)
       : c.json({ error: 'Not found' }, 404),
   );
 
   app.delete('/:id', async (c) => {
-    const row = await store.get(OWNER, c.req.param('id'));
-    if (!row) return c.json({ error: 'Not found' }, 404);
-    // A channel or playlist goes on listing what it has. An old version, or a
-    // new one that is not there yet, is not what it lists.
-    const listed =
-      row.subscriptionId &&
-      row.version === null &&
-      (row.status === 'done' || !row.replacesId);
-    if (listed) await store.ignore(OWNER, row.id);
-    else await store.remove(OWNER, row.id);
-    if (row.storageKey) await removeVideo(storage, row.storageKey);
-    return c.body(null, 204);
+    // Once more if the download has just ended, which gives it a file.
+    for (let tries = 0; tries < 5; tries++) {
+      const row = await store.get(OWNER, c.req.param('id'));
+      if (!row) break;
+      // A channel or playlist goes on listing what it has. An old version, or
+      // a new one that is not there yet, is not what it lists.
+      const listed =
+        row.subscriptionId &&
+        row.version === null &&
+        (row.status === 'done' || !row.replacesId);
+      const removed = listed
+        ? await ignored.add(row)
+        : await store.remove(OWNER, row.id);
+      if (!removed) continue;
+      for (const key of removed) await removeVideo(storage, key);
+      return c.body(null, 204);
+    }
+    return c.json({ error: 'Not found' }, 404);
   });
 
   return app;

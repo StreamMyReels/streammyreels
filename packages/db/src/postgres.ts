@@ -26,6 +26,8 @@ export const subscriptions = pgTable(
     followed: boolean().notNull(),
     /** Whether its downloads wait. */
     paused: boolean().notNull().default(false),
+    /** Counts the changes, to notice one that happens during a check. */
+    revision: integer().notNull().default(0),
     error: text(),
     checkedAt: timestamp('checked_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
@@ -51,10 +53,16 @@ export const downloads = pgTable(
       onDelete: 'cascade',
     }),
     watchedAt: timestamp('watched_at', { withTimezone: true }),
+    /** Where playing goes on, in seconds. */
+    position: integer().notNull().default(0),
     /** Empty for the latest version. */
     version: integer(),
     /** The download that gets a version number once this one is done. */
     replacesId: text('replaces_id'),
+    /** Names the latest try, so that an older one cannot interfere. */
+    attempt: text(),
+    /** Whether the user asked for this video of a channel or playlist. */
+    chosen: boolean().notNull().default(false),
     sourceCheckedAt: timestamp('source_checked_at', { withTimezone: true }),
     goneAt: timestamp('gone_at', { withTimezone: true }),
     storageKey: text('storage_key'),
@@ -68,6 +76,17 @@ export const downloads = pgTable(
     index('downloads_status_idx').on(t.status, t.createdAt),
   ],
 );
+
+/** What is said in a video. */
+export const transcripts = pgTable('transcripts', {
+  downloadId: text('download_id')
+    .primaryKey()
+    .references(() => downloads.id, { onDelete: 'cascade' }),
+  /** The lines, as JSON. */
+  lines: text().notNull(),
+  /** All words in their simple form, to search in. */
+  words: text().notNull(),
+});
 
 export const settings = pgTable(
   'settings',

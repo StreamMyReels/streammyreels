@@ -34,14 +34,18 @@ export interface SubscriptionStore {
     ownerId: string,
     lastCheckBefore: Date,
   ): Promise<SubscriptionRow | undefined>;
-  finishCheck(id: string, error: string | null): Promise<void>;
+  /** Whether it is still there, and as it was when the row was read. */
+  isCurrent(row: SubscriptionRow): Promise<boolean>;
+  /** Does nothing if it changed since: then it needs another check. */
+  finishCheck(row: SubscriptionRow, error: string | null): Promise<void>;
   /** Links of the videos that the subscription added before. */
   knownVideos(id: string): Promise<Set<string>>;
   addKnownVideos(id: string, urls: string[]): Promise<void>;
   forgetVideo(id: string, url: string): Promise<void>;
   /**
    * Downloads that the subscription added and that may be removed: in no list,
-   * not an old version, not ignored, and not deleted at the source.
+   * not an old version, not ignored, not chosen by the user, and not deleted at
+   * the source.
    */
   looseDownloads(id: string): Promise<DownloadRow[]>;
 }

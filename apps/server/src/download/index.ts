@@ -6,3 +6,4 @@ export { SourceChecker } from './source-checker.ts';
 export { Worker } from './worker.ts';
 export { YtDlpDownloader } from './yt-dlp-downloader.ts';
 export { YtDlpLinkReader } from './yt-dlp-link-reader.ts';
+export { YtDlpTranscriptReader } from './yt-dlp-transcript-reader.ts';

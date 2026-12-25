@@ -15,6 +15,10 @@ import {
   updateListSchema,
   updateSubscriptionSchema,
   videoListSchema,
+  searchQuerySchema,
+  searchResultSchema,
+  transcriptLineSchema,
+  updatePositionSchema,
 } from '@streammyreels/shared';
 import SchemaTable from '../../../components/SchemaTable.astro';
 
@@ -67,6 +71,32 @@ Answers `204`, or `404` if there is no such download.
 
 Deletes the video and stops the download if it is running. Answers `204`. A video of a channel or
 playlist stays in the list with the status `ignored`.
+
+## Save how far it was played
+
+`PUT /api/downloads/{id}/position`
+
+<SchemaTable schema={updatePositionSchema} />
+
+Answers `204`, or `404` if there is no such download.
+
+## Read what is said
+
+`GET /api/downloads/{id}/transcript`
+
+Answers with an array of lines, or `404` if there is no transcript:
+
+<SchemaTable schema={transcriptLineSchema} />
+
+## Search in what is said
+
+`GET /api/search?q=the+words`
+
+<SchemaTable schema={searchQuerySchema} />
+
+Answers with an array of at most 50 videos, newest first:
+
+<SchemaTable schema={searchResultSchema} />
 
 ## Download an ignored video
 

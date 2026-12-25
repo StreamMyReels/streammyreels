@@ -34,6 +34,7 @@ export async function setup(
   const stop = new AbortController();
   const userSettings = new UserSettings(database.settings, {
     activeDownloads: 1,
+    quality: 'best',
     view: 'cards',
     checkEveryMinutes: 60,
   });
@@ -51,6 +52,16 @@ export async function setup(
       async create(video, target) {
         if ((await readFile(video, 'utf8')) === 'sound') throw Error('none');
         await writeFile(target, 'jpeg');
+      },
+    },
+    transcripts: database.transcripts,
+    transcriptReader: {
+      async read(url) {
+        if (url.includes('silent')) throw new Error('ERROR: none');
+        return [
+          { start: 1, text: 'Hello from the' },
+          { start: 4.5, text: 'Café by the sea' },
+        ];
       },
     },
     tempDir: join(dir, 'tmp'),

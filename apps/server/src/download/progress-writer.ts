@@ -1,9 +1,9 @@
-import type { DownloadProgress, Store } from '@streammyreels/db';
+import type { DownloadProgress, DownloadRow, Store } from '@streammyreels/db';
 
 /** Saves the progress of one download, without writing all the time. */
 export class ProgressWriter {
   readonly #store: Store;
-  readonly #id: string;
+  readonly #row: DownloadRow;
   readonly #onGone: () => void;
   readonly #everyMs: number;
   #news: DownloadProgress = {};
@@ -11,9 +11,14 @@ export class ProgressWriter {
   #saving: Promise<void> = Promise.resolve();
 
   /** Calls onGone when the download was removed in the meantime. */
-  constructor(store: Store, id: string, onGone: () => void, everyMs = 1000) {
+  constructor(
+    store: Store,
+    row: DownloadRow,
+    onGone: () => void,
+    everyMs = 1000,
+  ) {
     this.#store = store;
-    this.#id = id;
+    this.#row = row;
     this.#onGone = onGone;
     this.#everyMs = everyMs;
   }
@@ -39,7 +44,8 @@ export class ProgressWriter {
     const news = this.#news;
     this.#news = {};
     try {
-      if (!(await this.#store.progress(this.#id, news))) this.#onGone();
+      const { id, attempt } = this.#row;
+      if (!(await this.#store.progress(id, news, attempt))) this.#onGone();
     } catch {
       // The next one tries again. The download itself is not affected.
     }

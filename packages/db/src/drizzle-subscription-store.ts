@@ -108,7 +108,13 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
     const { subscriptions } = this.#tables;
     const rows = await this.#db
       .update(subscriptions)
-      .set({ ...changes, checkedAt: null })
+      .set({
+        ...changes,
+        // Nobody would look again whether it still fails.
+        ...(changes.followed === false && { error: null }),
+        checkedAt: null,
+        revision: sql`${subscriptions.revision} + 1`,
+      })
       .where(this.#owned(ownerId, id))
       .returning({ id: subscriptions.id });
     return rows.length > 0;
@@ -137,7 +143,7 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
     const { subscriptions } = this.#tables;
     await this.#db
       .update(subscriptions)
-      .set({ checkedAt: null })
+      .set({ checkedAt: null, revision: sql`${subscriptions.revision} + 1` })
       .where(eq(subscriptions.ownerId, ownerId));
   }
 
@@ -177,12 +183,28 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
     return row;
   }
 
-  async finishCheck(id: string, error: string | null): Promise<void> {
+  async isCurrent({ id, revision }: SubscriptionRow): Promise<boolean> {
+    const { subscriptions } = this.#tables;
+    const rows = await this.#db
+      .select({ id: subscriptions.id })
+      .from(subscriptions)
+      .where(
+        and(eq(subscriptions.id, id), eq(subscriptions.revision, revision)),
+      );
+    return rows.length > 0;
+  }
+
+  async finishCheck(
+    { id, revision }: SubscriptionRow,
+    error: string | null,
+  ): Promise<void> {
     const { subscriptions } = this.#tables;
     await this.#db
       .update(subscriptions)
       .set({ error, checkedAt: new Date() })
-      .where(eq(subscriptions.id, id));
+      .where(
+        and(eq(subscriptions.id, id), eq(subscriptions.revision, revision)),
+      );
   }
 
   async knownVideos(id: string): Promise<Set<string>> {
@@ -229,6 +251,7 @@ export class DrizzleSubscriptionStore implements SubscriptionStore {
           isNull(listItems.listId),
           isNull(downloads.version),
           isNull(downloads.goneAt),
+          eq(downloads.chosen, false),
           ne(downloads.status, 'ignored'),
         ),
       );
