@@ -15,14 +15,11 @@ test('old versions are kept and numbered, and deleted videos marked', async (t) 
     const videos = [{ url, title: 'A title', duration }];
     return { url, kind: 'video', title: 'A title', videos };
   };
-  const { store, versions, add, settled } = await setup(
-    t,
-    async (link, folder, signal, onProgress) => {
-      if (broken) throw new Error('ERROR: broken');
-      onProgress({ duration });
-      return await fakeDownload(link, folder, signal, onProgress);
-    },
-  );
+  const { store, versions, add, settled } = await setup(t, async (...args) => {
+    if (broken) throw new Error('ERROR: broken');
+    args[3]({ duration });
+    return await fakeDownload(...args);
+  });
   const checker = new SourceChecker({
     store,
     versions,

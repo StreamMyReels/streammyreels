@@ -1,6 +1,8 @@
 import type { DownloadProgress } from '@streammyreels/db';
+import type { Quality } from '@streammyreels/shared';
 import type { Downloaded } from './downloaded.ts';
 import type { Downloader } from './downloader.ts';
+import { formatArgs } from './format-args.ts';
 import { runYtDlp } from './run-yt-dlp.ts';
 import { YtDlpProgress } from './yt-dlp-progress.ts';
 
@@ -16,17 +18,14 @@ export class YtDlpDownloader implements Downloader {
     folder: string,
     signal: AbortSignal,
     onProgress: (progress: DownloadProgress) => void,
+    quality: Quality,
   ): Promise<Downloaded> {
     const args = [
       '--no-playlist',
       '--no-simulate',
       // Otherwise it leaves out missing pieces without a word.
       '--abort-on-unavailable-fragments',
-      // Formats every browser and phone can play, if there are any.
-      '--format-sort',
-      'vcodec:h264,res,acodec:aac',
-      '--merge-output-format',
-      'mp4',
+      ...formatArgs(quality),
       '--output',
       'video.%(ext)s',
       '--paths',

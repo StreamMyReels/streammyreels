@@ -12,6 +12,7 @@ export { type Download, downloadSchema } from './download.ts';
 export { downloadStatuses } from './download-status.ts';
 export { type Health, healthSchema } from './health.ts';
 export { type Lookup, lookupSchema } from './lookup.ts';
+export type { Quality } from './quality.ts';
 export { searchQuerySchema } from './search-query.ts';
 export { type SearchResult, searchResultSchema } from './search-result.ts';
 export { type Settings, settingsSchema } from './settings.ts';

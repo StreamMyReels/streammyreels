@@ -87,7 +87,9 @@ export class Worker {
 
   /** Returns the language of the video, if known. */
   async #fetch(row: DownloadRow, folder: string): Promise<string | undefined> {
-    const { store, storage, downloader, checker, signal } = this.#options;
+    const { store, storage, downloader, checker, userSettings, signal } =
+      this.#options;
+    const { quality } = await userSettings.get(row.ownerId);
     const gone = new AbortController();
     const progress = new ProgressWriter(store, row, () => gone.abort());
     let seconds: number | null | undefined;
@@ -100,6 +102,7 @@ export class Worker {
           seconds = p.duration ?? seconds;
           progress.add(p);
         },
+        quality,
       )
       .finally(() => progress.stop());
     const length = await checker.check(file, seconds ?? undefined, signal);

@@ -44,7 +44,7 @@ stays.
 A pink dot on the tab means that there are videos you have not watched yet. The app looks for new
 videos every hour. Select the sliders at the top to open **Settings** and choose another time, from 15
 minutes to a week, or select **Check now**. In the settings you also choose how many downloads run at
-the same time.
+the same time, and the quality of new ones: the best there is, smaller pictures, or only the sound.
 
 ## How many videos are kept
 

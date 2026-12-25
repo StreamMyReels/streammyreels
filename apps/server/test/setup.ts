@@ -34,6 +34,7 @@ export async function setup(
   const stop = new AbortController();
   const userSettings = new UserSettings(database.settings, {
     activeDownloads: 1,
+    quality: 'best',
     view: 'cards',
     checkEveryMinutes: 60,
   });

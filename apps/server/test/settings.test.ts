@@ -7,6 +7,7 @@ import { fakeDownload, setup } from './setup.ts';
 
 const defaults = {
   activeDownloads: 1,
+  quality: 'best',
   view: 'cards',
   checkEveryMinutes: 60,
 } as const;
@@ -62,4 +63,20 @@ test('as many downloads run as the user allows', async (t) => {
   for (let i = 3; i < 9; i++) await add(`https://example.com/${i}`);
   await settled();
   assert.equal(most, 3);
+});
+
+test('downloads come in the quality that the user chose', async (t) => {
+  const asked: string[] = [];
+  const { send, add, settled } = await setup(t, async (...args) => {
+    asked.push(args[4]);
+    return await fakeDownload(...args);
+  });
+  await add('https://example.com/1');
+  await settled();
+  await send('PATCH', '/settings', { quality: 'sound' });
+  await add('https://example.com/2');
+  await settled();
+  assert.deepEqual(asked, ['best', 'sound']);
+  const res = await send('PATCH', '/settings', { quality: '8000' });
+  assert.equal(res.status, 400);
 });

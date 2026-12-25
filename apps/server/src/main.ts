@@ -30,6 +30,7 @@ const storage = new LocalStorage(join(dataDir, 'videos'));
 const links = new YtDlpLinkReader(config.YT_DLP_PATH);
 const userSettings = new UserSettings(database.settings, {
   activeDownloads: config.MAX_CONCURRENT_DOWNLOADS,
+  quality: 'best',
   view: 'cards',
   checkEveryMinutes: config.CHECK_EVERY_MINUTES,
 });

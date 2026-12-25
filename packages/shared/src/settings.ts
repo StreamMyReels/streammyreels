@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { qualities } from './quality.ts';
 import { views } from './view.ts';
 
 /** What a user can set in the app. */
@@ -8,6 +9,11 @@ export const settingsSchema = z.object({
     .min(1)
     .max(20)
     .describe('Downloads running at the same time, from 1 to 20.'),
+  quality: z
+    .enum(qualities)
+    .describe(
+      'How good new downloads are: the best there is, at most this many lines, or only the sound.',
+    ),
   view: z
     .enum(views)
     .describe('How the app shows the videos of a channel or playlist.'),
